@@ -4,12 +4,9 @@
    NUNCA coloque aqui a chave "service_role" / "secret" do Supabase.
    ===================================================================== */
 
-/* WhatsApp da loja: país + DDD + número, só dígitos. Ex.: 5541912345678 */
-var AD_WHATSAPP = '';
+var AD_WHATSAPP = '5541987748879';
 
 window.AD_CONFIG = {
-  /* Supabase > Project Settings > API:  "Project URL"  (ex.: https://abcdxyz.supabase.co) */
   supabaseUrl: 'https://vzawwpivqpnmsrqplzjo.supabase.co',
-  /* Supabase > Project Settings > API:  chave "anon / public" (ou "Publishable key") */
   supabaseKey: ''
 };
