@@ -1,0 +1,57 @@
+# AD IMPORTS — o que você precisa fazer (Supabase + Netlify)
+
+Seu projeto Supabase: https://vzawwpivqpnmsrqplzjo.supabase.co (já está configurado no site).
+Nada de senha ou chave secreta fica no código. A única chave usada é a **Publishable**, que vai em variável de ambiente no Netlify.
+
+## A) No Supabase (5 passos)
+
+1. **Criar tabelas, segurança (RLS), regras de estoque, pasta de fotos e os 9 produtos**
+   SQL Editor → New query → abra `supabase/00-INSTALAR-TUDO.sql`, copie tudo, cole e **Run**. Deve dar "Success".
+2. **Criar seu usuário administrador**
+   Authentication → Users → Add user → Create new user: seu e-mail + senha forte, marque *Auto Confirm User*.
+3. **Dar a ele o papel de admin** (SQL Editor, troque o e-mail pelo mesmo do passo 2):
+   ```sql
+   insert into public.admins (user_id)
+   select id from auth.users where email = 'SEU-EMAIL@exemplo.com';
+   ```
+   Confirme que apareceu "Success. 1 row affected" (se for 0, o e-mail está diferente).
+4. **Fechar o cadastro público**: Authentication → Sign In / Providers (ou Settings) → desligue **Allow new users to sign up**.
+5. **Copiar a Publishable key**: Project Settings → API Keys → *Publishable key* (`sb_publishable_...`). Não use a *secret*.
+
+## B) No Netlify
+
+O Netlify precisa "construir" o site para ler suas variáveis, então o caminho é pelo GitHub
+(arrastar a pasta não lê variáveis):
+
+1. Crie um repositório **privado** no GitHub e envie o conteúdo da pasta do projeto (botão *Add file → Upload files*, arraste tudo do ZIP já descompactado).
+2. Netlify → **Add new site → Import an existing project → GitHub** → escolha o repositório.
+   As configurações de build já vêm do arquivo `netlify.toml` (comando `node scripts/build.js`, pasta `dist`). Não mude nada.
+3. Antes de publicar (ou depois em *Site configuration → Environment variables*), crie:
+
+   | Variável | Valor |
+   |---|---|
+   | `SUPABASE_PUBLISHABLE_KEY` | a chave `sb_publishable_...` |
+   | `WHATSAPP_NUMBER` | seu WhatsApp, só dígitos: 55 + DDD + número (ex.: 5541912345678) |
+   | `SUPABASE_URL` | opcional (já é o seu projeto) |
+
+4. **Deploy**. Se faltar a chave ou ela for a errada (secret/service_role), o deploy **falha de propósito** com uma mensagem clara — assim a loja nunca sobe quebrada ou com chave perigosa.
+5. Ao mudar uma variável: *Deploys → Trigger deploy → Clear cache and deploy site*.
+
+## C) Usar
+
+- Loja: `https://SEU-SITE.netlify.app/` — Painel: `https://SEU-SITE.netlify.app/admin/`
+- **Primeiro acesso no painel:** abra cada um dos 9 produtos → EDITAR → informe o **estoque real** (os iniciais vêm *sem controle de estoque*, porque não inventei quantidades). Confirme também preços e textos.
+- Estoque: 3+ disponível · 2 "Últimas unidades" · 1 "Última unidade" · 0 "Esgotado".
+- O estoque só baixa quando você abre o pedido e clica **CONFIRMAR PAGAMENTO** (enviar pelo WhatsApp não baixa). Cancelar pedido pago devolve.
+- Chegou mercadoria nova: **+ ESTOQUE** no produto.
+
+## D) Teste rápido (faça logo após publicar)
+1. Abra a loja: os 9 perfumes aparecem? 2. Faça um pedido de teste pelo carrinho (abre o WhatsApp).
+3. Entre no `/admin/`: o pedido aparece em Pedidos? 4. Cadastre um perfume com foto: ele aparece na loja?
+5. Cancele o pedido de teste e exclua o perfume de teste.
+
+## Problemas comuns
+- **Loja com "tentar novamente"**: o SQL do passo A1 não rodou, ou a variável da chave está errada.
+- **Painel diz "sem permissão"**: passo A3 não foi feito (ou e-mail diferente).
+- **Erro ao subir foto**: use JPG/PNG/WebP (o painel reduz automaticamente; limite 5 MB).
+- Projeto gratuito do Supabase pausa após ~1 semana sem uso: clique em *Restore project*.

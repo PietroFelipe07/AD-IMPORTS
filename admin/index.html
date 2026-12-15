@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Painel · AD Imports</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/img/mark.webp" type="image/webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,600;6..96,800&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080808;--panel:#120f09;--panel2:#17130b;--gold:#D6AD37;--gold-hi:#F1D27A;--white:#fff;--grey:#B9B9B9;--line:rgba(214,173,55,.28);--bad:#f0907f;--ok:#8fd19e;color-scheme:dark;box-sizing:border-box}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--white);font:16px/1.5 Jost,system-ui,sans-serif;min-height:100vh}
+a{color:var(--gold-hi)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:"Bodoni Moda",serif;margin:0}
+.logo{display:inline-flex;align-items:center;gap:10px;font-family:"Bodoni Moda",serif;font-weight:800;letter-spacing:.1em;color:var(--gold);font-size:1.25rem}
+.logo b{color:var(--white)}
+.logo img{height:40px;width:auto}
+.btn{display:inline-block;background:var(--gold);color:#080808;border:1px solid var(--gold);padding:12px 22px;font-weight:600;letter-spacing:.12em;font-size:.82rem;cursor:pointer;transition:background .25s,color .25s,box-shadow .25s;text-decoration:none}
+.btn:hover:not(:disabled){background:transparent;color:var(--gold-hi);box-shadow:0 0 22px rgba(214,173,55,.3)}
+.btn.ghost{background:transparent;color:var(--gold-hi)}
+.btn.ghost:hover:not(:disabled){background:var(--gold);color:#080808}
+.btn.danger{background:transparent;border-color:var(--bad);color:var(--bad)}
+.btn.danger:hover:not(:disabled){background:var(--bad);color:#080808;box-shadow:none}
+.btn.sm{padding:8px 12px;font-size:.72rem;letter-spacing:.08em}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+/* login */
+#login{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse 60% 50% at 50% 0,rgba(214,173,55,.18),transparent 70%)}
+.lg-box{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);padding:36px 32px}
+.lg-box .logo{margin-bottom:6px}
+.lg-box p{color:var(--grey);margin:0 0 24px;font-size:.92rem}
+.fld{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.fld label{font-size:.8rem;letter-spacing:.08em;color:var(--grey)}
+.fld small{color:var(--grey);font-size:.76rem}
+.fld input,.fld select,.fld textarea{background:#0d0b07;border:1px solid var(--line);padding:12px;min-height:46px;width:100%;border-radius:0;color-scheme:dark}
+.fld textarea{min-height:90px;resize:vertical}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(214,173,55,.18)}
+.msg{padding:12px 14px;border:1px solid var(--bad);background:rgba(240,144,127,.08);color:#f6b3a7;font-size:.9rem;margin-bottom:16px}
+.msg.info{border-color:var(--line);background:rgba(214,173,55,.07);color:var(--gold-hi)}
+/* app */
+header.top{position:sticky;top:0;z-index:20;background:rgba(8,8,8,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1200px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.top-in nav{display:flex;gap:4px;flex:1}
+.tab{background:none;border:0;border-bottom:2px solid transparent;color:var(--grey);padding:12px 14px;font-weight:500;letter-spacing:.1em;font-size:.82rem;cursor:pointer;position:relative}
+.tab:hover{color:var(--white)}
+.tab.on{color:var(--gold-hi);border-color:var(--gold)}
+.tab .dot{display:inline-block;min-width:18px;height:18px;border-radius:9px;background:var(--gold);color:#080808;font-size:.7rem;line-height:18px;text-align:center;margin-left:6px;padding:0 5px}
+main{max-width:1200px;margin:0 auto;padding:28px 20px 80px}
+.page-h{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.page-h h2{font-size:clamp(1.5rem,3vw,2.1rem)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:28px}
+.stat{background:var(--panel);border:1px solid var(--line);padding:18px}
+.stat span{display:block;color:var(--grey);font-size:.78rem;letter-spacing:.1em;text-transform:uppercase}
+.stat strong{font-family:"Bodoni Moda",serif;font-size:2.2rem;color:var(--gold-hi);line-height:1.2}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.box{background:var(--panel);border:1px solid var(--line);padding:18px}
+.box h3{font-size:1.1rem;margin-bottom:12px;color:var(--gold-hi)}
+.li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:center;font-size:.92rem}
+.li:first-of-type{border-top:0}
+.li button{background:none;border:0;color:var(--gold-hi);cursor:pointer;text-decoration:underline;padding:0}
+.muted{color:var(--grey)}
+.tb{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.tb input,.tb select{background:#0d0b07;border:1px solid var(--line);padding:10px 12px;min-height:44px;border-radius:0;color-scheme:dark}
+.tb input{flex:1;min-width:180px}
+.row{display:grid;grid-template-columns:64px 1.6fr 1fr 1fr 1.2fr;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);padding:12px;margin-bottom:10px}
+.row.hid{opacity:.62}
+.thumb{width:64px;height:64px;background:#fff;display:grid;place-items:center;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb.none{background:#15110a;color:var(--grey);font-size:.65rem;text-align:center}
+.nm b{display:block;font-family:"Bodoni Moda",serif;font-weight:600;font-size:1.05rem}
+.nm span{color:var(--grey);font-size:.82rem}
+.price s{color:var(--grey);font-size:.8rem;margin-right:6px}
+.price b{color:var(--gold-hi);font-family:"Bodoni Moda",serif}
+.badge{display:inline-block;padding:2px 9px;border:1px solid var(--line);font-size:.72rem;letter-spacing:.06em;margin:2px 4px 2px 0;color:var(--grey)}
+.badge.ok{border-color:var(--ok);color:var(--ok)}.badge.bad{border-color:var(--bad);color:var(--bad)}.badge.gold{border-color:var(--gold);color:var(--gold-hi)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.orow{display:grid;grid-template-columns:70px 1.4fr 1fr 1fr 1fr;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);padding:14px;margin-bottom:10px;cursor:pointer;width:100%;text-align:left}
+.orow:hover{border-color:var(--gold)}
+.empty{text-align:center;color:var(--grey);padding:40px 10px;border:1px dashed var(--line)}
+/* modal */
+.ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.78);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:24px 14px}
+.md{background:var(--panel2);border:1px solid var(--gold);width:min(760px,100%);margin:auto;box-shadow:0 0 60px rgba(214,173,55,.2)}
+.md-h{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel2);z-index:2}
+.md-h h3{font-size:1.3rem}
+.x{background:none;border:1px solid var(--line);width:38px;height:38px;border-radius:50%;color:var(--gold);font-size:1.2rem;cursor:pointer}
+.md-b{padding:20px}
+.md-f{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;padding:14px 20px;border-top:1px solid var(--line)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 16px}
+.imgs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.im{width:104px;border:1px solid var(--line);background:#0d0b07}
+.im .pic{height:104px;background:#fff;display:grid;place-items:center;overflow:hidden}
+.im img{width:100%;height:100%;object-fit:cover}
+.im .t{font-size:.68rem;text-align:center;color:var(--gold-hi);padding:2px 0;min-height:20px}
+.im .b{display:flex}
+.im .b button{flex:1;background:none;border:0;border-top:1px solid var(--line);color:var(--grey);padding:6px 2px;font-size:.7rem;cursor:pointer}
+.im .b button:hover{color:var(--gold-hi)}
+.chk{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.chk input{width:20px;height:20px;accent-color:var(--gold)}
+dl.kv{display:grid;grid-template-columns:130px 1fr;gap:6px 14px;margin:0 0 16px}
+dl.kv dt{color:var(--grey)}dl.kv dd{margin:0;overflow-wrap:anywhere}
+table.it{width:100%;border-collapse:collapse;margin-bottom:12px;font-size:.92rem}
+table.it th,table.it td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+table.it th{color:var(--grey);font-weight:500;font-size:.78rem}
+table.it td.r,table.it th.r{text-align:right}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#14100a;border:1px solid var(--gold);color:var(--gold-hi);padding:12px 22px;z-index:99;transition:.3s;max-width:calc(100vw - 28px);text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast.err{border-color:var(--bad);color:#f6b3a7}
+@media (max-width:820px){
+  .cols{grid-template-columns:1fr}
+  .row{grid-template-columns:64px 1fr;grid-template-areas:"t n" "p p" "s s" "a a"}
+  .row .thumb{grid-area:t}.row .nm{grid-area:n}.row .price{grid-area:p}.row .st{grid-area:s}.row .acts{grid-area:a;justify-content:flex-start}
+  .orow{grid-template-columns:1fr 1fr;gap:6px 12px}
+  .g2,.g3{grid-template-columns:1fr}
+  .top-in{gap:8px}.top-in nav{order:3;flex-basis:100%;overflow-x:auto}
+  dl.kv{grid-template-columns:1fr;gap:0}dl.kv dt{margin-top:8px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="login" hidden>
+  <form class="lg-box" id="lg-form" autocomplete="on">
+    <div class="logo"><img src="/img/mark.webp" alt="">AD <b>IMPORTS</b></div>
+    <p>Painel administrativo. Acesso restrito.</p>
+    <div class="msg" id="lg-msg" hidden role="alert"></div>
+    <div class="fld"><label for="lg-email">E-mail</label><input id="lg-email" type="email" autocomplete="username" required></div>
+    <div class="fld"><label for="lg-pass">Senha</label><input id="lg-pass" type="password" autocomplete="current-password" required></div>
+    <button class="btn" type="submit" id="lg-go" style="width:100%">ENTRAR</button>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header class="top"><div class="top-in">
+    <span class="logo"><img src="/img/mark.webp" alt="">AD <b>PAINEL</b></span>
+    <nav id="tabs">
+      <button class="tab on" data-tab="dash" type="button">PAINEL</button>
+      <button class="tab" data-tab="prod" type="button">PRODUTOS</button>
+      <button class="tab" data-tab="ord" type="button">PEDIDOS<span class="dot" id="pend-dot" hidden>0</span></button>
+    </nav>
+    <a class="btn ghost sm" href="/" target="_blank" rel="noopener">VER LOJA</a>
+    <button class="btn ghost sm" id="logout" type="button">SAIR</button>
+  </div></header>
+  <main id="view"></main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="/config.js"></script>
+<script src="/vendor/supabase.js"></script>
+<script>
+(function(){
+'use strict';
+var C=window.AD_CONFIG||{};
+var $=function(i){return document.getElementById(i);};
+var ORDER_ST={awaiting_confirmation:'Aguardando confirmação',awaiting_payment:'Aguardando pagamento',paid:'Pago',preparing:'Em preparação',shipped:'Enviado',completed:'Concluído',cancelled:'Cancelado'};
+var CATS={arabe:'Perfumes Árabes',feminino:'Perfumes Femininos',masculino:'Perfumes Masculinos',importado:'Perfumes Importados',kit:'Kits'};
+var PENDING=['awaiting_confirmation','awaiting_payment'];
+var S={products:[],orders:[],tab:'dash',q:'',oq:'',ost:''};
+var sb=null,timer=null;
+
+/* ---------- utilidades ---------- */
+function h(tag,a,kids){
+  var e=document.createElement(tag);a=a||{};
+  Object.keys(a).forEach(function(k){
+    var v=a[k];if(v==null||v===false)return;
+    if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),v);else if(v===true)e.setAttribute(k,'');else e.setAttribute(k,v);
+  });
+  (kids||[]).forEach(function(c){if(c==null)return;e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return e;
+}
+function brl(c){return (c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}).replace(/ /g,' ');}
+function dt(v){return v?new Date(v).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'—';}
+function parseMoney(t){
+  t=String(t||'').replace(/R\$|\s/g,'');if(!t)return null;
+  if(t.indexOf(',')>-1)t=t.replace(/\./g,'').replace(',','.');
+  var n=Number(t);if(!isFinite(n)||n<0)return NaN;
+  return Math.round(n*100);
+}
+function fmtPhone(t){var d=String(t||'').replace(/\D/g,'');return d.length===11?d.replace(/^(\d{2})(\d{5})(\d{4})$/,'($1) $2-$3'):d.length===10?d.replace(/^(\d{2})(\d{4})(\d{4})$/,'($1) $2-$3'):String(t||'');}
+function moneyStr(c){return c==null?'':(c/100).toFixed(2).replace('.',',');}
+var tt;
+function toast(m,err){var t=$('toast');t.textContent=m;t.className='on'+(err?' err':'');clearTimeout(tt);tt=setTimeout(function(){t.className='';},err?5000:2600);}
+function must(r){
+  if(r&&r.error){
+    var m=String(r.error.message||r.error);
+    if(/JWT|expired|not authenticated/i.test(m)){showLogin('Sua sessão expirou. Entre novamente.');}
+    throw new Error(m.replace(/^.*?:\s*(?=Sem permissão|Estoque|Pedido|Confirme|Pagamento|O estoque)/,''));
+  }
+  return r.data;
+}
+function stockInfo(p){
+  if(p.sold_out||p.stock===0)return {t:'Esgotado',c:'bad'};
+  if(p.stock===null)return {t:'Sem controle de estoque',c:''};
+  if(p.stock===1)return {t:'Última unidade',c:'gold'};
+  if(p.stock===2)return {t:'Últimas unidades',c:'gold'};
+  return {t:'Disponível',c:'ok'};
+}
+
+/* ---------- janelas ---------- */
+function modal(title,body,foot,onClose){
+  var ov=h('div',{class:'ov',role:'dialog','aria-modal':'true'});
+  function close(){document.removeEventListener('keydown',esc,true);if(ov.parentNode)ov.parentNode.removeChild(ov);document.body.style.overflow=prevOv;if(onClose)onClose();}
+  function esc(e){if(e.key==='Escape'){e.stopPropagation();close();}}
+  var prevOv=document.body.style.overflow;document.body.style.overflow='hidden';
+  var box=h('div',{class:'md'},[
+    h('div',{class:'md-h'},[h('h3',{text:title}),h('button',{class:'x',type:'button','aria-label':'Fechar',onclick:close,text:'×'})]),
+    h('div',{class:'md-b'},[body]),foot?h('div',{class:'md-f'},foot):null]);
+  ov.appendChild(box);document.body.appendChild(ov);document.addEventListener('keydown',esc,true);
+  var f=box.querySelector('input,select,textarea');if(f&&window.innerWidth>820)f.focus();
+  return {close:close,el:box};
+}
+function confirmBox(msg,okLabel,danger){
+  return new Promise(function(res){
+    var m,done=false;
+    function fin(v){if(done)return;done=true;res(v);}
+    var ok=h('button',{class:'btn'+(danger?' danger':''),type:'button',text:okLabel||'CONFIRMAR',onclick:function(){fin(true);m.close();}});
+    var no=h('button',{class:'btn ghost',type:'button',text:'CANCELAR',onclick:function(){fin(false);m.close();}});
+    m=modal('Confirmação',h('p',{text:msg,style:'margin:0;white-space:pre-line'}),[no,ok],function(){fin(false);});
+    no.focus();
+  });
+}
+
+/* ---------- login ---------- */
+function showLogin(msg){
+  $('app').hidden=true;$('login').hidden=false;clearInterval(timer);
+  var m=$('lg-msg');if(msg){m.textContent=msg;m.hidden=false;}else m.hidden=true;
+}
+async function enter(){
+  var ok=must(await sb.rpc('is_admin'));
+  if(!ok){await sb.auth.signOut();showLogin('Esta conta não tem permissão de administrador.');return;}
+  $('login').hidden=true;$('app').hidden=false;
+  await refresh(true);
+  clearInterval(timer);timer=setInterval(function(){if(!document.hidden)refreshOrders().catch(function(){});},60000);
+}
+$('lg-form').addEventListener('submit',async function(e){
+  e.preventDefault();var b=$('lg-go');b.disabled=true;b.textContent='ENTRANDO…';
+  try{
+    var r=await sb.auth.signInWithPassword({email:$('lg-email').value.trim(),password:$('lg-pass').value});
+    if(r.error)throw new Error(/invalid login/i.test(r.error.message)?'E-mail ou senha incorretos.':r.error.message);
+    $('lg-pass').value='';await enter();
+  }catch(err){showLogin(err.message);}
+  b.disabled=false;b.textContent='ENTRAR';
+});
+$('logout').addEventListener('click',async function(){await sb.auth.signOut();S.products=[];S.orders=[];showLogin('');});
+
+/* ---------- dados ---------- */
+async function loadProducts(){S.products=must(await sb.from('products').select('*').order('sort_order',{ascending:true}).order('created_at',{ascending:true}));}
+async function refreshOrders(){
+  S.orders=must(await sb.from('orders').select('*').order('created_at',{ascending:false}).limit(1000));
+  var n=S.orders.filter(function(o){return PENDING.indexOf(o.status)>-1;}).length;
+  var d=$('pend-dot');d.textContent=n;d.hidden=!n;
+  if(S.tab==='dash'||S.tab==='ord')render();
+}
+async function refresh(first){await Promise.all([loadProducts(),refreshOrders()]);if(first)render();}
+
+/* ---------- abas ---------- */
+$('tabs').addEventListener('click',function(e){
+  var b=e.target.closest('.tab');if(!b)return;S.tab=b.dataset.tab;
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(x){x.classList.toggle('on',x===b);});render();
+});
+function go(tab){var b=document.querySelector('.tab[data-tab="'+tab+'"]');if(b)b.click();}
+function render(){
+  var v=$('view');v.textContent='';
+  if(S.tab==='dash')v.appendChild(viewDash());else if(S.tab==='prod')v.appendChild(viewProducts());else v.appendChild(viewOrders());
+}
+
+/* ---------- painel ---------- */
+function viewDash(){
+  var P=S.products,O=S.orders;
+  var avail=P.filter(function(p){return p.visible&&!p.sold_out&&(p.stock===null||p.stock>0);}).length;
+  var out=P.filter(function(p){return p.sold_out||p.stock===0;});
+  var low=P.filter(function(p){return !p.sold_out&&(p.stock===1||p.stock===2);});
+  var pend=O.filter(function(o){return PENDING.indexOf(o.status)>-1;});
+  var st=function(l,n){return h('div',{class:'stat'},[h('span',{text:l}),h('strong',{text:String(n)})]);};
+  var list=function(arr,fn,emptyTxt){return arr.length?arr.slice(0,8).map(fn):[h('p',{class:'muted',text:emptyTxt,style:'margin:0'})];};
+  return h('div',{},[
+    h('div',{class:'page-h'},[h('h2',{text:'Painel'}),h('button',{class:'btn ghost sm',type:'button',text:'ATUALIZAR',onclick:function(){refresh(true).then(function(){toast('Atualizado');}).catch(function(e){toast(e.message,1);});}})]),
+    h('div',{class:'stats'},[st('Produtos cadastrados',P.length),st('Produtos disponíveis',avail),st('Produtos esgotados',out.length),st('Estoque baixo',low.length),st('Pedidos recebidos',O.length),st('Pedidos pendentes',pend.length)]),
+    h('div',{class:'cols'},[
+      h('div',{class:'box'},[h('h3',{text:'Pedidos pendentes'})].concat(list(pend,function(o){return h('div',{class:'li'},[h('span',{text:'#'+o.number+' · '+o.customer_name}),h('span',{},[brl(o.total_cents)+' ',h('button',{type:'button',text:'abrir',onclick:function(){openOrder(o.id);}})])]);},'Nenhum pedido pendente.'))),
+      h('div',{class:'box'},[h('h3',{text:'Atenção ao estoque'})].concat(list(out.concat(low),function(p){var i=stockInfo(p);return h('div',{class:'li'},[h('span',{text:p.name}),h('span',{},[h('span',{class:'badge '+i.c,text:i.t+(p.stock!==null&&!p.sold_out?' ('+p.stock+')':'')}),h('button',{type:'button',text:'+ estoque',onclick:function(){stockModal(p);}})])]);},'Nenhum produto com estoque baixo.')))
+    ])
+  ]);
+}
+
+/* ---------- produtos ---------- */
+function viewProducts(){
+  var q=S.q.toLowerCase();
+  var rows=S.products.filter(function(p){return !q||(p.name+' '+(p.brand||'')).toLowerCase().indexOf(q)>-1;});
+  var search=h('input',{type:'search',placeholder:'Buscar produto…',value:S.q,'aria-label':'Buscar produto'});
+  search.addEventListener('input',function(){S.q=search.value;var pos=search.selectionStart;render();var n=$('view').querySelector('input[type=search]');if(n){n.focus();n.setSelectionRange(pos,pos);}});
+  var wrap=h('div',{},[
+    h('div',{class:'page-h'},[h('h2',{text:'Produtos'}),h('button',{class:'btn',type:'button',text:'ADICIONAR PRODUTO',onclick:function(){productModal(null);}})]),
+    h('div',{class:'tb'},[search])
+  ]);
+  if(!rows.length)wrap.appendChild(h('div',{class:'empty',text:S.products.length?'Nenhum produto encontrado.':'Nenhum produto cadastrado ainda. Clique em ADICIONAR PRODUTO.'}));
+  rows.forEach(function(p){
+    var i=stockInfo(p);
+    var th=p.images&&p.images.length?h('div',{class:'thumb'},[h('img',{src:p.images[0],alt:p.name,loading:'lazy'})]):h('div',{class:'thumb none',text:'sem foto'});
+    wrap.appendChild(h('div',{class:'row'+(p.visible?'':' hid')},[
+      th,
+      h('div',{class:'nm'},[h('b',{text:p.name}),h('span',{text:[p.brand,CATS[p.category],p.volume_ml?p.volume_ml+' ml':''].filter(Boolean).join(' · ')})]),
+      h('div',{class:'price'},p.promo_price_cents?[h('s',{text:brl(p.price_cents)}),h('b',{text:brl(p.promo_price_cents)})]:[h('b',{text:brl(p.price_cents)})]),
+      h('div',{class:'st'},[h('span',{class:'badge '+i.c,text:i.t}),p.stock!==null?h('span',{class:'badge',text:'Estoque: '+p.stock}):null,p.visible?null:h('span',{class:'badge bad',text:'Oculto na loja'})]),
+      h('div',{class:'acts'},[
+        h('button',{class:'btn sm',type:'button',text:'EDITAR',onclick:function(){productModal(p);}}),
+        h('button',{class:'btn ghost sm',type:'button',text:'+ ESTOQUE',onclick:function(){stockModal(p);}}),
+        h('button',{class:'btn ghost sm',type:'button',text:p.visible?'OCULTAR':'MOSTRAR',onclick:function(){quick(p,{visible:!p.visible},p.visible?'Produto oculto da loja':'Produto visível na loja');}}),
+        h('button',{class:'btn ghost sm',type:'button',text:p.sold_out?'DISPONIBILIZAR':'ESGOTADO',onclick:function(){quick(p,{sold_out:!p.sold_out},p.sold_out?'Produto disponível':'Marcado como esgotado');}}),
+        h('button',{class:'btn danger sm',type:'button',text:'EXCLUIR',onclick:function(){del(p);}})
+      ])
+    ]));
+  });
+  return wrap;
+}
+async function quick(p,patch,msg){
+  try{must(await sb.from('products').update(patch).eq('id',p.id).select('id'));await loadProducts();render();toast(msg);}catch(e){toast(e.message,1);}
+}
+function bucketPath(url){var m=String(url||'').match(/\/storage\/v1\/object\/public\/produtos\/(.+)$/);return m?decodeURIComponent(m[1]):null;}
+async function dropFiles(urls){
+  var paths=(urls||[]).map(bucketPath).filter(Boolean);
+  if(paths.length){try{await sb.storage.from('produtos').remove(paths);}catch(e){}}
+}
+async function del(p){
+  var ok=await confirmBox('Excluir "'+p.name+'"?\n\nO produto sai da loja e esta ação não pode ser desfeita. Pedidos antigos continuam guardados.','EXCLUIR PRODUTO',true);
+  if(!ok)return;
+  try{must(await sb.from('products').delete().eq('id',p.id).select('id'));await dropFiles(p.images);await loadProducts();render();toast('Produto excluído');}catch(e){toast(e.message,1);}
+}
+function stockModal(p){
+  var n=h('input',{type:'number',step:'1',value:'1',inputmode:'numeric'}),why=h('input',{type:'text',placeholder:'Ex.: chegada de novos perfumes',maxlength:'80'});
+  var save=h('button',{class:'btn',type:'button',text:'SALVAR'}),m;
+  var cur=p.stock===null?'sem controle (vai começar a contar a partir do valor informado)':String(p.stock);
+  m=modal('Estoque: '+p.name,h('div',{},[
+    h('p',{class:'muted',style:'margin-top:0',text:'Estoque atual: '+cur}),
+    h('div',{class:'fld'},[h('label',{text:'Quantidade a somar (use número negativo para retirar)'}),n]),
+    h('div',{class:'fld'},[h('label',{text:'Motivo (opcional)'}),why])
+  ]),[save]);
+  save.addEventListener('click',async function(){
+    var d=Number(n.value);if(!Number.isInteger(d)||d===0){toast('Informe uma quantidade inteira diferente de zero.',1);return;}
+    save.disabled=true;
+    try{must(await sb.rpc('adjust_stock',{p_product:p.id,p_delta:d,p_reason:why.value||'ajuste_manual'}));await loadProducts();render();m.close();toast('Estoque atualizado');}
+    catch(e){toast(e.message,1);save.disabled=false;}
+  });
+}
+
+/* ---------- formulário do produto ---------- */
+function slugName(){return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2);}
+function loadImg(file){
+  return new Promise(function(res,rej){
+    var u=URL.createObjectURL(file),i=new Image();
+    i.onload=function(){URL.revokeObjectURL(u);res(i);};
+    i.onerror=function(){URL.revokeObjectURL(u);rej(new Error('Não foi possível ler "'+file.name+'". Use uma foto JPG, PNG ou WebP.'));};
+    i.src=u;
+  });
+}
+async function prepImage(file){
+  var im=await loadImg(file),max=1400,sc=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));
+  var w=Math.max(1,Math.round(im.naturalWidth*sc)),hh=Math.max(1,Math.round(im.naturalHeight*sc));
+  var c=document.createElement('canvas');c.width=w;c.height=hh;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,hh);x.drawImage(im,0,0,w,hh);
+  var blob=await new Promise(function(r){c.toBlob(r,'image/webp',0.86);});
+  if(!blob||blob.type!=='image/webp')blob=await new Promise(function(r){c.toBlob(r,'image/jpeg',0.88);});
+  if(!blob)throw new Error('Falha ao preparar a foto.');
+  return blob;
+}
+function productModal(p){
+  var isNew=!p;p=p||{};
+  var imgs=(p.images||[]).map(function(u){return {url:u};});
+  var original=(p.images||[]).slice();
+  function fld(label,input,hint,cls){return h('div',{class:'fld'+(cls?' '+cls:'')},[h('label',{text:label}),input,hint?h('small',{text:hint}):null]);}
+  var f={
+    name:h('input',{type:'text',maxlength:'120',required:true,value:p.name||''}),
+    brand:h('input',{type:'text',maxlength:'80',value:p.brand||''}),
+    category:h('select',{},Object.keys(CATS).map(function(k){return h('option',{value:k,text:CATS[k],selected:(p.category||'arabe')===k});})),
+    volume:h('input',{type:'number',min:'1',step:'1',inputmode:'numeric',value:p.volume_ml==null?'':p.volume_ml,placeholder:'100'}),
+    conc:h('input',{type:'text',maxlength:'60',list:'conc-list',value:p.concentration||'',placeholder:'Eau de Parfum'}),
+    kind:h('input',{type:'text',maxlength:'60',value:p.kind_label||'',placeholder:'Ex.: Perfume árabe feminino'}),
+    desc:h('textarea',{maxlength:'2000'}),
+    notes:h('textarea',{maxlength:'500',style:'min-height:64px'}),
+    ref:h('input',{type:'text',maxlength:'160',value:p.reference||'',placeholder:'Ex.: Inspiração: J\'adore, Dior'}),
+    price:h('input',{type:'text',inputmode:'decimal',value:moneyStr(p.price_cents),placeholder:'275,00',required:true}),
+    promo:h('input',{type:'text',inputmode:'decimal',value:moneyStr(p.promo_price_cents),placeholder:'Deixe em branco se não houver'}),
+    stock:h('input',{type:'number',min:'0',step:'1',inputmode:'numeric',value:p.stock==null?'':p.stock,placeholder:'Em branco = sem controle'}),
+    avail:h('select',{},[h('option',{value:'auto',text:'Automática (pelo estoque)',selected:!p.sold_out}),h('option',{value:'out',text:'Marcar como ESGOTADO',selected:!!p.sold_out})]),
+    order:h('input',{type:'number',step:'1',inputmode:'numeric',value:p.sort_order==null?'':p.sort_order}),
+    visible:h('input',{type:'checkbox',checked:p.visible!==false,id:'f-vis'}),
+    file:h('input',{type:'file',accept:'image/*',multiple:true})
+  };
+  f.desc.value=p.description||'';f.notes.value=p.notes||'';
+  var list=h('div',{class:'imgs'});
+  function drawImgs(){
+    list.textContent='';
+    imgs.forEach(function(im,i){
+      var src=im.url||im.preview;
+      list.appendChild(h('div',{class:'im'},[
+        h('div',{class:'pic'},[h('img',{src:src,alt:''})]),
+        h('div',{class:'t',text:i===0?'PRINCIPAL':(im.file?'nova':'')}),
+        h('div',{class:'b'},[
+          i>0?h('button',{type:'button',text:'tornar principal',onclick:function(){imgs.unshift(imgs.splice(i,1)[0]);drawImgs();}}):null,
+          h('button',{type:'button',text:'remover',onclick:function(){imgs.splice(i,1)[0];drawImgs();}})
+        ])
+      ]));
+    });
+    if(!imgs.length)list.appendChild(h('span',{class:'muted',text:'Nenhuma foto. (A loja mostra um frasco genérico.)'}));
+  }
+  f.file.addEventListener('change',function(){
+    Array.prototype.forEach.call(f.file.files,function(file){
+      if(imgs.length>=8){toast('Máximo de 8 fotos por produto.',1);return;}
+      if(!/^image\//.test(file.type)&&!/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name)){toast('"'+file.name+'" não é uma imagem.',1);return;}
+      imgs.push({file:file,preview:URL.createObjectURL(file)});
+    });
+    f.file.value='';drawImgs();
+  });
+  drawImgs();
+  var err=h('div',{class:'msg',hidden:true,role:'alert'});
+  var body=h('div',{},[
+    err,
+    h('datalist',{id:'conc-list'},['Eau de Parfum','Eau de Toilette','Parfum','Extrait de Parfum','Eau de Cologne'].map(function(v){return h('option',{value:v});})),
+    fld('Nome do perfume *',f.name),
+    h('div',{class:'g2'},[fld('Marca',f.brand),fld('Categoria *',f.category)]),
+    h('div',{class:'g3'},[fld('Volume (ml)',f.volume),fld('Concentração',f.conc),fld('Ordem na loja',f.order,'Menor número aparece primeiro.')]),
+    fld('Descrição',f.desc),
+    fld('Notas olfativas',f.notes,'Ex.: Bergamota, lavanda, âmbar e musk.'),
+    fld('Inspiração / referência olfativa',f.ref),
+    fld('Texto pequeno do card (opcional)',f.kind,'Se vazio, usa o nome da categoria.'),
+    h('div',{class:'g2'},[fld('Preço de venda (R$) *',f.price),fld('Preço promocional (R$)',f.promo,'Opcional. Precisa ser menor que o preço de venda.')]),
+    h('div',{class:'g2'},[fld('Quantidade em estoque',f.stock,'Deixe em branco para não controlar o estoque deste produto.'),fld('Disponibilidade',f.avail)]),
+    h('div',{class:'fld'},[h('label',{text:'Fotografias (a primeira é a principal)'}),list,f.file,h('small',{text:'Envie do computador ou tire a foto direto do celular. Elas são reduzidas automaticamente.'})]),
+    h('div',{class:'chk'},[f.visible,h('label',{for:'f-vis',text:'Visível na loja (desmarque para ocultar temporariamente)'})])
+  ]);
+  var save=h('button',{class:'btn',type:'button',text:isNew?'SALVAR PRODUTO':'SALVAR ALTERAÇÕES'}),m;
+  m=modal(isNew?'Adicionar produto':'Editar produto',body,[save]);
+  function fail(t){err.textContent=t;err.hidden=false;err.scrollIntoView({block:'center'});}
+  save.addEventListener('click',async function(){
+    err.hidden=true;
+    var name=f.name.value.trim();if(!name)return fail('Informe o nome do perfume.');
+    var price=parseMoney(f.price.value);if(!price||isNaN(price)||price<=0)return fail('Informe um preço de venda válido (ex.: 275,00).');
+    var promo=parseMoney(f.promo.value);if(isNaN(promo))return fail('Preço promocional inválido.');
+    if(promo!==null&&(promo<=0||promo>=price))return fail('O preço promocional precisa ser menor que o preço de venda.');
+    var stock=f.stock.value.trim()===''?null:Number(f.stock.value);if(stock!==null&&(!Number.isInteger(stock)||stock<0))return fail('Estoque inválido. Use um número inteiro (0 ou mais).');
+    var vol=f.volume.value.trim()===''?null:Number(f.volume.value);if(vol!==null&&(!Number.isInteger(vol)||vol<=0))return fail('Volume inválido.');
+    var ord=f.order.value.trim()===''?null:Number(f.order.value);if(ord!==null&&!Number.isInteger(ord))return fail('Ordem inválida.');
+    if(ord===null)ord=p.sort_order!=null?p.sort_order:(S.products.reduce(function(a,x){return Math.max(a,x.sort_order||0);},0)+1);
+    save.disabled=true;save.textContent='SALVANDO…';
+    var uploaded=[];
+    try{
+      var urls=[];
+      for(var i=0;i<imgs.length;i++){
+        if(imgs[i].url){urls.push(imgs[i].url);continue;}
+        save.textContent='ENVIANDO FOTO '+(i+1)+'…';
+        var blob=await prepImage(imgs[i].file),ext=blob.type==='image/webp'?'webp':'jpg',path=slugName()+'.'+ext;
+        var up=await sb.storage.from('produtos').upload(path,blob,{contentType:blob.type,cacheControl:'31536000',upsert:false});
+        if(up.error)throw new Error('Falha ao enviar a foto: '+up.error.message);
+        uploaded.push(path);urls.push(sb.storage.from('produtos').getPublicUrl(path).data.publicUrl);
+      }
+      var row={name:name,brand:f.brand.value.trim()||null,category:f.category.value,kind_label:f.kind.value.trim()||null,volume_ml:vol,concentration:f.conc.value.trim()||null,
+        description:f.desc.value.trim()||null,notes:f.notes.value.trim()||null,reference:f.ref.value.trim()||null,price_cents:price,promo_price_cents:promo,
+        images:urls,stock:stock,sold_out:f.avail.value==='out',visible:f.visible.checked,sort_order:ord};
+      save.textContent='SALVANDO…';
+      if(isNew)must(await sb.from('products').insert(row).select('id'));
+      else{var r=must(await sb.from('products').update(row).eq('id',p.id).select('id'));if(!r||!r.length)throw new Error('Não foi possível salvar (sem permissão ou produto removido).');}
+      await dropFiles(original.filter(function(u){return urls.indexOf(u)<0;}));
+      await loadProducts();render();m.close();toast(isNew?'Produto cadastrado! Já aparece na loja.':'Alterações salvas');
+    }catch(e){
+      if(uploaded.length)try{await sb.storage.from('produtos').remove(uploaded);}catch(_){}
+      fail(e.message);save.disabled=false;save.textContent=isNew?'SALVAR PRODUTO':'SALVAR ALTERAÇÕES';
+    }
+  });
+}
+
+/* ---------- pedidos ---------- */
+function viewOrders(){
+  var q=S.oq.toLowerCase().replace(/^#/,''),st=S.ost;
+  var rows=S.orders.filter(function(o){
+    if(st&&(st==='pending'?PENDING.indexOf(o.status)<0:o.status!==st))return false;
+    return !q||(o.customer_name+' '+o.phone+' '+o.number).toLowerCase().indexOf(q)>-1;
+  });
+  var search=h('input',{type:'search',placeholder:'Buscar por nome, telefone ou nº…',value:S.oq,'aria-label':'Buscar pedido'});
+  search.addEventListener('input',function(){S.oq=search.value;var pos=search.selectionStart;render();var n=$('view').querySelector('input[type=search]');if(n){n.focus();n.setSelectionRange(pos,pos);}});
+  var sel=h('select',{'aria-label':'Filtrar por status'},[h('option',{value:'',text:'Todos os status'}),h('option',{value:'pending',text:'Pendentes (aguardando)',selected:st==='pending'})].concat(Object.keys(ORDER_ST).map(function(k){return h('option',{value:k,text:ORDER_ST[k],selected:st===k});})));
+  sel.addEventListener('change',function(){S.ost=sel.value;render();});
+  var wrap=h('div',{},[h('div',{class:'page-h'},[h('h2',{text:'Pedidos'}),h('button',{class:'btn ghost sm',type:'button',text:'ATUALIZAR',onclick:function(){refreshOrders().then(function(){toast('Atualizado');}).catch(function(e){toast(e.message,1);});}})]),h('div',{class:'tb'},[search,sel])]);
+  if(!rows.length)wrap.appendChild(h('div',{class:'empty',text:S.orders.length?'Nenhum pedido com esse filtro.':'Nenhum pedido recebido ainda. Os pedidos enviados pelo site aparecem aqui.'}));
+  rows.forEach(function(o){
+    var c=o.status==='paid'||o.status==='completed'?'ok':o.status==='cancelled'?'bad':PENDING.indexOf(o.status)>-1?'gold':'';
+    wrap.appendChild(h('button',{class:'orow',type:'button',onclick:function(){openOrder(o.id);}},[
+      h('b',{text:'#'+o.number,style:'font-family:"Bodoni Moda",serif;color:var(--gold-hi)'}),
+      h('span',{},[h('b',{text:o.customer_name,style:'display:block'}),h('span',{class:'muted',text:fmtPhone(o.phone)})]),
+      h('span',{text:dt(o.created_at),class:'muted'}),
+      h('b',{text:brl(o.total_cents)}),
+      h('span',{class:'badge '+c,text:ORDER_ST[o.status]})
+    ]));
+  });
+  return wrap;
+}
+async function openOrder(id){
+  var o=S.orders.filter(function(x){return x.id===id;})[0];if(!o)return;
+  var items;try{items=must(await sb.from('order_items').select('*').eq('order_id',id).order('name',{ascending:true}));}catch(e){toast(e.message,1);return;}
+  var a=o.address||{};
+  var addr=[(a.street||'')+', '+(a.number||'s/n')+(a.complement?' – '+a.complement:''),a.district,(a.city||'')+' – '+(a.state||''),a.cep?'CEP '+String(a.cep).replace(/^(\d{5})(\d{3})$/,'$1-$2'):''].filter(Boolean).join('\n');
+  var paid=!!o.paid_at,cancelled=o.status==='cancelled';
+  var kv=h('dl',{class:'kv'},[
+    h('dt',{text:'Cliente'}),h('dd',{text:o.customer_name}),
+    h('dt',{text:'Telefone'}),h('dd',{},[fmtPhone(o.phone)+'  ',h('a',{href:'https://wa.me/55'+o.phone,target:'_blank',rel:'noopener',text:'abrir no WhatsApp'})]),
+    h('dt',{text:'Endereço'}),h('dd',{text:addr,style:'white-space:pre-line'}),
+    h('dt',{text:'Data do pedido'}),h('dd',{text:dt(o.created_at)}),
+    h('dt',{text:'Pagamento'}),h('dd',{text:paid?'Confirmado em '+dt(o.paid_at):(cancelled?'Pedido cancelado':'Ainda não confirmado')}),
+    h('dt',{text:'Status'}),h('dd',{},[h('span',{class:'badge gold',text:ORDER_ST[o.status]})])
+  ]);
+  var tbl=h('table',{class:'it'},[h('thead',{},[h('tr',{},[h('th',{text:'Produto'}),h('th',{class:'r',text:'Qtd'}),h('th',{class:'r',text:'Unitário'}),h('th',{class:'r',text:'Subtotal'})])]),
+    h('tbody',{},items.map(function(i){return h('tr',{},[h('td',{text:i.name}),h('td',{class:'r',text:String(i.qty)}),h('td',{class:'r',text:brl(i.unit_cents)}),h('td',{class:'r',text:brl(i.unit_cents*i.qty)})]);})),
+    h('tfoot',{},[h('tr',{},[h('th',{text:'Total',colspan:'3',class:'r'}),h('th',{class:'r',text:brl(o.total_cents),style:'color:var(--gold-hi);font-size:1.05rem'})])])]);
+  var stSel=h('select',{'aria-label':'Novo status'},Object.keys(ORDER_ST).map(function(k){return h('option',{value:k,text:ORDER_ST[k]+(k==='paid'?' (use CONFIRMAR PAGAMENTO)':''),selected:o.status===k,disabled:k==='paid'||cancelled});}));
+  var upd=h('button',{class:'btn ghost',type:'button',text:'ATUALIZAR STATUS',disabled:cancelled});
+  var foot=[];
+  var m;
+  function after(msg){return refreshOrders().then(function(){return loadProducts();}).then(function(){m.close();render();toast(msg);});}
+  if(!paid&&!cancelled){
+    var conf=h('button',{class:'btn',type:'button',text:'CONFIRMAR PAGAMENTO'});
+    conf.addEventListener('click',async function(){
+      var ok=await confirmBox('Confirmar que o PIX de '+brl(o.total_cents)+' foi recebido?\n\nO pedido passa para "Pago" e o estoque dos produtos com controle é baixado automaticamente.','CONFIRMAR PAGAMENTO');
+      if(!ok)return;conf.disabled=true;
+      try{must(await sb.rpc('confirm_payment',{p_order:o.id}));await after('Pagamento confirmado e estoque atualizado');}catch(e){toast(e.message,1);conf.disabled=false;}
+    });
+    foot.push(conf);
+  }
+  if(!cancelled){
+    var can=h('button',{class:'btn danger',type:'button',text:'CANCELAR PEDIDO'});
+    can.addEventListener('click',async function(){
+      var ok=await confirmBox('Cancelar o pedido #'+o.number+'?'+(paid?'\n\nO estoque que foi baixado será devolvido.':''),'CANCELAR PEDIDO',true);
+      if(!ok)return;
+      try{must(await sb.rpc('set_order_status',{p_order:o.id,p_status:'cancelled'}));await after('Pedido cancelado');}catch(e){toast(e.message,1);}
+    });
+    foot.unshift(can);
+  }
+  upd.addEventListener('click',async function(){
+    if(stSel.value===o.status){toast('O pedido já está com esse status.');return;}
+    try{must(await sb.rpc('set_order_status',{p_order:o.id,p_status:stSel.value}));await after('Status atualizado');}catch(e){toast(e.message,1);}
+  });
+  var body=h('div',{},[kv,tbl,h('div',{class:'fld'},[h('label',{text:'Alterar status'}),h('div',{style:'display:flex;gap:10px;flex-wrap:wrap'},[h('div',{style:'flex:1;min-width:200px'},[stSel]),upd])]),
+    paid?null:h('p',{class:'muted',style:'font-size:.85rem;margin:0',text:'O estoque só é baixado quando você clica em CONFIRMAR PAGAMENTO. Enviar a mensagem pelo WhatsApp não baixa estoque.'})]);
+  m=modal('Pedido #'+o.number,body,foot);
+}
+
+/* ---------- início ---------- */
+(function init(){
+  if(!C.supabaseUrl||!C.supabaseKey||!window.supabase){
+    $('login').hidden=false;
+    var m=$('lg-msg');m.className='msg info';m.hidden=false;
+    m.textContent='O Supabase ainda não foi configurado. Preencha supabaseUrl e supabaseKey no arquivo config.js (veja o GUIA-DE-PUBLICACAO).';
+    $('lg-go').disabled=true;return;
+  }
+  sb=window.supabase.createClient(C.supabaseUrl,C.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true}});
+  sb.auth.getSession().then(function(r){
+    if(r.data&&r.data.session)return enter().catch(function(e){showLogin(e.message);});
+    showLogin('');
+  });
+})();
+})();
+</script>
+</body>
+</html>
