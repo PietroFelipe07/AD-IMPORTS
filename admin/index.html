@@ -555,7 +555,7 @@ async function openOrder(id){
     m.textContent='O Supabase ainda não foi configurado. Preencha supabaseUrl e supabaseKey no arquivo config.js (veja o GUIA-DE-PUBLICACAO).';
     $('lg-go').disabled=true;return;
   }
-  sb=window.supabase.createClient(C.supabaseUrl,C.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true}});
+  sb=window.supabase.createClient(C.supabaseUrl,C.supabaseKey,{auth:{storageKey:'ad-admin-auth',persistSession:true,autoRefreshToken:true}});
   sb.auth.getSession().then(function(r){
     if(r.data&&r.data.session)return enter().catch(function(e){showLogin(e.message);});
     showLogin('');

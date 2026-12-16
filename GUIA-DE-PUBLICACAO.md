@@ -31,7 +31,7 @@ O Netlify precisa "construir" o site para ler suas variáveis, então o caminho 
    | Variável | Valor |
    |---|---|
    | `SUPABASE_PUBLISHABLE_KEY` | a chave `sb_publishable_...` |
-   | `WHATSAPP_NUMBER` | seu WhatsApp, só dígitos: 55 + DDD + número (ex.: 5541912345678) |
+   | `WHATSAPP_NUMBER` | opcional: já vem 5541987748879; só preencha para trocar o número |
    | `SUPABASE_URL` | opcional (já é o seu projeto) |
 
 4. **Deploy**. Se faltar a chave ou ela for a errada (secret/service_role), o deploy **falha de propósito** com uma mensagem clara — assim a loja nunca sobe quebrada ou com chave perigosa.
