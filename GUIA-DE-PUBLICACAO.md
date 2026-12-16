@@ -55,3 +55,13 @@ O Netlify precisa "construir" o site para ler suas variáveis, então o caminho 
 - **Painel diz "sem permissão"**: passo A3 não foi feito (ou e-mail diferente).
 - **Erro ao subir foto**: use JPG/PNG/WebP (o painel reduz automaticamente; limite 5 MB).
 - Projeto gratuito do Supabase pausa após ~1 semana sem uso: clique em *Restore project*.
+
+## Página individual do perfume e avaliações (branch `feature/pagina-produto`)
+
+1. No Supabase → **SQL Editor**, rode `supabase/06-clientes-avaliacoes.sql` (pode rodar mais de uma vez). Ele liga os pedidos à conta do cliente e cria as avaliações (só quem comprou com pagamento confirmado avalia, uma vez por compra).
+2. **Authentication → Providers → Email**: mantenha o cadastro (sign-ups) ligado.
+3. **Authentication → URL Configuration**: inclua em *Redirect URLs* `https://SEU-SITE/conta/` e a URL da prévia (`https://deploy-preview-N--ad-imports.netlify.app/conta/`).
+4. Login com Google: crie um *OAuth Client (Web)* no Google Cloud, com redirect `https://vzawwpivqpnmsrqplzjo.supabase.co/auth/v1/callback`, e cole Client ID/Secret em **Providers → Google**.
+5. Para esconder uma avaliação indevida: Table Editor → `reviews` → `visible = false`.
+
+Sem rodar o passo 1 a página do perfume funciona normalmente, só sem avaliações.

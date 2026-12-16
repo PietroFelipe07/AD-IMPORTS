@@ -731,14 +731,31 @@ window.AD_READY.then(function(){
   function waLink(msg){return 'https://wa.me/'+digits(AD_WHATSAPP)+'?text='+encodeURIComponent(msg);}
   function waReady(){return /^\d{12,13}$/.test(digits(AD_WHATSAPP));}
   /* Registro do pedido no painel (Supabase). Falha aqui nunca impede o envio pelo WhatsApp. */
+  /* Se o cliente estiver logado, o pedido fica ligado à conta dele (necessário para poder avaliar depois da compra). */
+  function authToken(){
+    return new Promise(function(res){
+      var raw=null;try{raw=localStorage.getItem('ad-cliente-auth');}catch(e){}
+      if(!raw)return res(null);
+      var s=null;try{s=JSON.parse(raw);}catch(e){return res(null);}
+      if(s&&s.access_token&&s.expires_at&&s.expires_at>Date.now()/1000+30)return res(s.access_token);
+      var C=window.AD_CONFIG||{},t=setTimeout(function(){res(null);},4000),sc=document.createElement('script');
+      sc.src='/vendor/supabase.js';sc.onerror=function(){res(null);};
+      sc.onload=function(){try{var c=window.supabase.createClient(C.supabaseUrl,C.supabaseKey,{auth:{storageKey:'ad-cliente-auth',persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
+        c.auth.getSession().then(function(r){clearTimeout(t);res(r.data&&r.data.session?r.data.session.access_token:null);},function(){res(null);});}catch(e){res(null);}};
+      document.head.appendChild(sc);
+    });
+  }
   function registerOrder(d){
     var C=window.AD_CONFIG||{},base=String(C.supabaseUrl||'').replace(/\/+$/,'');
     if(!base||!C.supabaseKey)return;
     var uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     var its=items.map(function(x){return {id:x.id,qty:x.qty};});
     if(!its.length||its.some(function(x){return !uuid.test(x.id);}))return;
-    try{fetch(base+'/rest/v1/rpc/create_order',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',apikey:C.supabaseKey},
-      body:JSON.stringify({p_name:d.name,p_phone:digits(d.phone),p_address:{cep:digits(d.cep),street:d.street,number:d.number,district:d.district,city:d.city,state:d.state,complement:d.complement||''},p_items:its})}).catch(function(){});}catch(e){}
+    var body=JSON.stringify({p_name:d.name,p_phone:digits(d.phone),p_address:{cep:digits(d.cep),street:d.street,number:d.number,district:d.district,city:d.city,state:d.state,complement:d.complement||''},p_items:its});
+    authToken().then(function(tok){
+      var hd={'Content-Type':'application/json',apikey:C.supabaseKey};if(tok)hd.Authorization='Bearer '+tok;
+      fetch(base+'/rest/v1/rpc/create_order',{method:'POST',keepalive:true,headers:hd,body:body}).catch(function(){});
+    });
   }
   $('ck-form').addEventListener('submit',function(e){
     e.preventDefault();
@@ -774,6 +791,13 @@ window.AD_READY.then(function(){
   },true);
   window.addEventListener('storage',function(e){if(e.key===STORE_KEY){items=load();changed();}});
   badges(false);
+  /* vindo da página do perfume: ?carrinho=1 abre o carrinho, ?checkout=1 abre o formulário do pedido */
+  try{
+    var qs=new URLSearchParams(location.search);
+    if(qs.get('checkout')==='1'){if(items.length)openCheckout();else openDrawer();}
+    else if(qs.get('carrinho')==='1')openDrawer();
+    if(qs.has('checkout')||qs.has('carrinho'))history.replaceState(null,'',location.pathname+location.hash);
+  }catch(e){}
 });
 </script>
 
@@ -876,14 +900,20 @@ window.AD_READY.then(function(){
     anim=det.animate([{clipPath:'inset(0px)'},{clipPath:ins(c,p)}],{duration:480,easing:'cubic-bezier(.6,0,.3,1)',fill:'forwards'});
     anim.onfinish=done;
   }
+  /* Perfume vindo do banco: abre a página individual. Reserva (sem banco): mantém o painel de antes. */
+  function goPage(card){
+    var id=card.dataset.pid||'';
+    if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)||window.AD_PREVIEW_CATALOG){location.href='/produto/?id='+encodeURIComponent(id);return true;}
+    return false;
+  }
   list.addEventListener('click',function(e){
     var card=e.target.closest('.card');if(!card)return;
-    e.preventDefault();open(card);
+    e.preventDefault();if(goPage(card))return;open(card);
   });
   list.addEventListener('keydown',function(e){
     if(e.key!=='Enter'&&e.key!==' ')return;
     var card=e.target.closest('.card');if(!card||e.target!==card)return;
-    e.preventDefault();open(card);
+    e.preventDefault();if(goPage(card))return;open(card);
   });
   xb.addEventListener('click',close);
   back.addEventListener('click',close);
@@ -898,10 +928,10 @@ window.AD_READY.then(function(){
   /* Menu: "Perfumes Árabes" abre a coleção e leva até a categoria; "Contato" leva à seção de contato. */
   var ov=document.getElementById('colecao'),ex=document.getElementById('explore'),m=document.getElementById('menu');
   var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function goArabes(){
+  function goGroup(re){
     function scrollTo(){
       var hs=ov.querySelectorAll('#products h2,#products h3,#products .group-title,#products .grp'),t=null;
-      for(var i=0;i<hs.length;i++){if(/Perfumes\s+Árabes/i.test(hs[i].textContent)){t=hs[i];break;}}
+      for(var i=0;i<hs.length;i++){if(re.test(hs[i].textContent)){t=hs[i];break;}}
       if(t)ov.scrollTo({top:Math.max(0,t.getBoundingClientRect().top-ov.getBoundingClientRect().top+ov.scrollTop-96),behavior:reduce?'auto':'smooth'});
     }
     if(ov.classList.contains('on')){scrollTo();return;}
@@ -910,6 +940,12 @@ window.AD_READY.then(function(){
       if(ov.classList.contains('shown')||tries>40){clearInterval(iv);setTimeout(scrollTo,reduce?0:250);}
     },100);
   }
+  function goArabes(){goGroup(/Perfumes\s+Árabes/i);}
+  /* vindo de outra página: /?ir=arabe (ou feminino, masculino, importado, kit) abre a coleção na categoria */
+  try{
+    var ir=new URLSearchParams(location.search).get('ir'),RE={arabe:/Perfumes\s+Árabes/i,feminino:/Perfumes\s+Femininos/i,masculino:/Perfumes\s+Masculinos/i,importado:/Perfumes\s+Importados/i,kit:/Kits/i};
+    if(ir&&RE[ir]){history.replaceState(null,'',location.pathname+location.hash);(window.AD_READY||Promise.resolve()).then(function(){setTimeout(function(){goGroup(RE[ir]);},400);});}
+  }catch(e){}
   m.addEventListener('click',function(e){
     var a=e.target.closest('a');if(!a)return;var h=a.getAttribute('href');
     if(h==='#arabes'){e.preventDefault();goArabes();}
