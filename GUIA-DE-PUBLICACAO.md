@@ -74,3 +74,11 @@ Sem rodar o passo 1 a página do perfume funciona normalmente, só sem avaliaç�
 - **Pedidos antigos** (feitos antes das contas) ficam sem dono. Para listar: `select number, customer_name, phone, status, created_at from public.orders where user_id is null order by number;`. Não são ligados automaticamente a nenhuma conta.
 - Atenção: depois de rodar o **07**, o site publicado ANTES desta versão deixa de conseguir registrar pedidos (ele chama a função sem login). Rode o 07 somente quando esta versão estiver publicada, ou publique e rode em seguida.
 - Telas novas: `/minha-conta/` (dados + histórico de pedidos). Avaliar: botão "Avaliar produto" na página do perfume.
+
+## Menu de usuário, Favoritos e Minhas Avaliações
+
+Ordem dos SQLs no Supabase: `06` → `07` (ou `07a` se só quiser o perfil) → `08-favoritos-e-minhas-avaliacoes.sql`.
+
+- O **08** cria só a tabela `favorites` (RLS: cada cliente lê, cria e apaga apenas os próprios) e, se a tabela `reviews` já existir (SQL 06), deixa o cliente **ler** as próprias avaliações. Não altera pedidos, produtos, checkout, pagamento nem estoque.
+- Sem o 08: o botão Favoritar e as abas Favoritos/Minhas Avaliações mostram um aviso claro de que o recurso ainda não foi ativado. O restante do site continua funcionando.
+- Meus Pedidos depende do `06` (política que deixa o cliente ver os próprios pedidos).

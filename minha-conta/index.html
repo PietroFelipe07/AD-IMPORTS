@@ -20,7 +20,7 @@ h1,h2,h3{font-family:"Bodoni Moda",serif;margin:0}
 .top{border-bottom:1px solid var(--line);background:rgba(8,8,8,.94)}
 .bar{max-width:1180px;margin:0 auto;padding:0 20px;min-height:72px;display:flex;align-items:center;gap:20px}
 .logo{display:flex;align-items:center;gap:10px;font-family:"Bodoni Moda",serif;font-weight:800;letter-spacing:.14em;color:var(--gold);font-size:1.2rem}.logo b{color:#fff}.logo img{height:48px}
-.bar nav{margin-left:auto;display:flex;gap:20px}.bar nav a{color:#ddd}.bar nav a:hover{color:var(--gold-hi)}
+.bar nav{margin-left:auto;display:flex;gap:20px;align-items:center}.acct{position:relative;width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;color:var(--gold)}.acct:hover{background:var(--gold);color:#080808}.bar nav a{color:#ddd}.bar nav a:hover{color:var(--gold-hi)}
 main{max-width:1180px;margin:0 auto;padding:30px 20px 80px}
 h1{font-size:clamp(1.8rem,4vw,2.5rem)}
 .sub{color:var(--grey);margin:6px 0 26px;overflow-wrap:anywhere}
@@ -47,14 +47,25 @@ h1{font-size:clamp(1.8rem,4vw,2.5rem)}
 .tot{display:flex;justify-content:space-between;padding-top:10px;border-top:1px solid var(--line);font-weight:600}
 .empty{border:1px dashed var(--line);border-radius:14px;padding:26px;text-align:center;color:var(--grey)}.empty a{color:var(--gold-hi);text-decoration:underline}
 .note{color:var(--grey);font-size:.9rem}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:0 0 22px;overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;color:var(--grey);padding:13px 20px;font-weight:500;cursor:pointer;white-space:nowrap}
+.tabs button:hover{color:#fff}.tabs button[aria-selected=true]{color:var(--gold-hi);border-color:var(--gold)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.fav{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0a0906;display:flex;flex-direction:column}
+.fav img{width:100%;aspect-ratio:1;object-fit:cover;background:#fff;display:block}.fav .ph{aspect-ratio:1;display:grid;place-items:center;background:#15120a;color:var(--grey);padding:10px;text-align:center}
+.fav .b{padding:14px;display:flex;flex-direction:column;gap:6px;flex:1}.fav b{font-family:"Bodoni Moda",serif;font-size:1.1rem}.fav .acts{margin-top:auto}
+.fav .btn{min-height:42px;padding:0 14px;font-size:.92rem}
+.stars{color:var(--gold-hi);letter-spacing:2px;white-space:nowrap}.stars i{color:#3a3a3a;font-style:normal}
+.rvx{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;background:#0a0906}.rvx p{margin:6px 0 0;white-space:pre-line;overflow-wrap:anywhere;color:#ddd}
 .state{min-height:40vh;display:grid;place-items:center;color:var(--grey);text-align:center}
-@media (max-width:860px){.grid{grid-template-columns:1fr}.row,.row3{grid-template-columns:1fr}.bar nav a:nth-child(2){display:none}}
+@media (max-width:860px){.grid{grid-template-columns:1fr}.row,.row3{grid-template-columns:1fr}.bar nav a:nth-child(2){display:none}.tabs button{flex:none}}
 </style>
 </head>
 <body>
-<header class="top"><div class="bar"><a class="logo" href="/"><img src="/img/mark.webp" alt=""><span>AD <b>IMPORTS</b></span></a><nav><a href="/">Loja</a><a href="/?carrinho=1">Carrinho</a></nav></div></header>
+<header class="top"><div class="bar"><a class="logo" href="/"><img src="/img/mark.webp" alt=""><span>AD <b>IMPORTS</b></span></a><nav><a href="/">Loja</a><a href="/?carrinho=1">Carrinho</a><a class="acct" href="/minha-conta/" aria-label="Minha conta"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></a></nav></div></header>
 <main id="app"><div class="state" id="load">Carregando sua conta…</div></main>
 <script src="/config.js"></script>
+<script src="/js/conta-menu.js" defer></script>
 <script src="/vendor/supabase.js"></script>
 <script>
 (function(){
@@ -73,6 +84,7 @@ function field(id,label,opts){opts=opts||{};var i=opts.select?h('select',{id:id,
   if(opts.select){i.appendChild(h('option',{value:'',text:'Selecione'}));UFS.forEach(function(u){i.appendChild(h('option',{value:u,text:u}));});}
   return h('div',{class:'f'},[h('label',{for:id,text:label}),i]);}
 
+function cacheName(n){try{localStorage.setItem('adimports.nome',JSON.stringify({id:user.id,name:n}));}catch(e){}if(window.adAcctRefresh)window.adAcctRefresh();}
 function explain(e){
   var c=String(e&&e.code||''),m=String(e&&e.message||'');
   var base=c==='42P01'||c==='PGRST205'||/relation .*profiles|schema cache|Could not find the table/i.test(m)?'A tabela de perfis ainda não existe no banco. O administrador precisa rodar o SQL 07 no Supabase.'
@@ -99,13 +111,25 @@ async function load(){
     h('div',{class:'row'},[field('p-state','Estado',{select:true}),field('p-comp','Complemento',{max:'60'})]),
     h('div',{class:'acts'},[h('button',{class:'btn',type:'submit',id:'p-save',text:'SALVAR DADOS'}),h('button',{class:'btn s',type:'button',id:'p-pass',text:'TROCAR SENHA'}),h('button',{class:'btn s',type:'button',id:'p-out',text:'SAIR'})]),msg,
     h('p',{class:'note',text:'Estes dados só ficam visíveis para você e para a AD Imports, e servem para agilizar seus próximos pedidos.'})]);
-  var ob=h('div',{id:'orders'},[h('p',{class:'note',text:'Carregando pedidos…'})]);
-  a.appendChild(h('div',{class:'grid'},[h('section',{class:'box'},[h('h2',{text:'Meus dados'}),form]),h('section',{class:'box'},[h('h2',{text:'Meus pedidos'}),ob])]));
+  var ob=h('div',{id:'orders'},[h('p',{class:'note',text:'Carregando pedidos…'})]),fb=h('div',{id:'favs'}),rb=h('div',{id:'revs'});
+  var PN=[['dados','Meus Dados'],['pedidos','Meus Pedidos'],['favoritos','Favoritos'],['avaliacoes','Minhas Avaliações']],P={},T={},loaded={};
+  var tabs=h('div',{class:'tabs',role:'tablist','aria-label':'Minha conta'});
+  PN.forEach(function(x){T[x[0]]=h('button',{type:'button',role:'tab',id:'tab-'+x[0],text:x[1],onclick:function(){go(x[0]);}});tabs.appendChild(T[x[0]]);});
+  P.dados=h('section',{class:'box',role:'tabpanel'},[h('h2',{text:'Meus dados'}),form]);
+  P.pedidos=h('section',{class:'box',role:'tabpanel'},[h('h2',{text:'Meus pedidos'}),ob]);
+  P.favoritos=h('section',{class:'box',role:'tabpanel'},[h('h2',{text:'Favoritos'}),fb]);
+  P.avaliacoes=h('section',{class:'box',role:'tabpanel'},[h('h2',{text:'Minhas avaliações'}),rb]);
+  a.appendChild(tabs);PN.forEach(function(x){a.appendChild(P[x[0]]);});
+  function show(n){if(!P[n])n='dados';PN.forEach(function(x){P[x[0]].hidden=x[0]!==n;T[x[0]].setAttribute('aria-selected',String(x[0]===n));});
+    if(n==='favoritos'&&!loaded.f){loaded.f=1;favs(fb);} if(n==='avaliacoes'&&!loaded.r){loaded.r=1;revs(rb);} if(n==='pedidos'&&!loaded.o){loaded.o=1;orders(ob);}}
+  function go(n){history.replaceState(null,'',location.pathname+'#'+n);show(n);}
+  window.addEventListener('hashchange',function(){show(location.hash.slice(1));});
+  show(location.hash.slice(1));
   $('p-mail').value=user.email||'';
   $('p-name').value=(user.user_metadata&&(user.user_metadata.full_name||user.user_metadata.name))||'';
   /* perfil salvo */
   try{var r=await sb.from('profiles').select('*').eq('id',user.id);
-    if(r.data&&r.data.length){var p=r.data[0],ad=p.address||{};if(p.full_name)$('p-name').value=p.full_name;$('p-phone').value=p.phone||'';
+    if(r.data&&r.data.length){var p=r.data[0],ad=p.address||{};if(p.full_name){$('p-name').value=p.full_name;cacheName(p.full_name);}$('p-phone').value=p.phone||'';
       $('p-cep').value=ad.cep||'';$('p-street').value=ad.street||'';$('p-number').value=ad.number||'';$('p-district').value=ad.district||'';$('p-city').value=ad.city||'';$('p-state').value=ad.state||'';$('p-comp').value=ad.complement||'';}
     else if(r.error)say(msg,explain(r.error),false);
   }catch(e){}
@@ -119,13 +143,43 @@ async function load(){
     $('p-save').disabled=true;
     var r=await sb.from('profiles').upsert({id:user.id,full_name:name,phone:ph||null,address:ad,updated_at:new Date().toISOString()});
     $('p-save').disabled=false;
-    if(r.error){console.error('profiles upsert',r.error);say(msg,explain(r.error),false);}else say(msg,'Dados salvos.',true);
+    if(r.error){console.error('profiles upsert',r.error);say(msg,explain(r.error),false);}else{cacheName(name);say(msg,'Dados salvos.',true);}
   });
   $('p-out').addEventListener('click',async function(){await sb.auth.signOut();location.replace('/');});
   $('p-pass').addEventListener('click',async function(){
     var r=await sb.auth.resetPasswordForEmail(user.email,{redirectTo:location.origin+'/conta/?modo=nova-senha'});
     say(msg,r.error?'Não foi possível enviar o e-mail agora.':'Enviamos um link para criar uma nova senha no seu e-mail.',!r.error);});
-  orders(ob);
+}
+
+function stars(n){var f='★★★★★'.slice(0,n),e='★★★★★'.slice(n);return h('span',{class:'stars',role:'img','aria-label':'Nota '+n+' de 5'},[f,h('i',{text:e})]);}
+async function names(ids){
+  var map={};if(!ids.length)return map;
+  try{var c=await sb.from('catalog').select('id,name,brand,final_price_cents,images').in('id',ids);(c.data||[]).forEach(function(p){map[p.id]=p;});}catch(e){}
+  return map;
+}
+function missing(e,what){var c=String(e&&e.code||''),m=String(e&&e.message||'');
+  return (c==='42P01'||c==='PGRST205'||/schema cache|does not exist/i.test(m))?what+' ainda não foi ativado no banco (o administrador precisa rodar o SQL 08).':'Não foi possível carregar agora. Tente novamente. ['+(c||m.slice(0,80))+']';}
+async function favs(box){
+  box.textContent='';
+  var r=await sb.from('favorites').select('product_id,created_at').order('created_at',{ascending:false});
+  if(r.error){box.appendChild(h('p',{class:'note',text:missing(r.error,'O recurso Favoritos')}));return;}
+  if(!r.data.length){box.appendChild(h('div',{class:'empty'},['Você ainda não favoritou nenhum perfume. Toque no coração na página do perfume. ',h('a',{href:'/',text:'Conhecer a coleção'})]));return;}
+  var map=await names(r.data.map(function(x){return x.product_id;})),g=h('div',{class:'fgrid'});
+  r.data.forEach(function(x){
+    var p=map[x.product_id],img=p&&p.images&&p.images[0]?h('img',{src:p.images[0],alt:p.name,loading:'lazy'}):h('div',{class:'ph',text:p?'Foto em breve':'Perfume indisponível'});
+    var rm=h('button',{class:'btn s',type:'button',text:'Remover',onclick:async function(){rm.disabled=true;var d=await sb.from('favorites').delete().eq('product_id',x.product_id);if(d.error){rm.disabled=false;alert('Não foi possível remover agora.');return;}favs(box);}});
+    g.appendChild(h('article',{class:'fav'},[img,h('div',{class:'b'},[h('b',{text:p?p.name:'Perfume indisponível'}),p&&p.brand?h('span',{class:'note',text:p.brand}):null,p?h('span',{text:brl(p.final_price_cents)}):null,h('div',{class:'acts'},[p?h('a',{class:'btn',href:'/produto/?id='+encodeURIComponent(x.product_id),style:'display:inline-grid;place-items:center',text:'Ver perfume'}):null,rm])])]));
+  });
+  box.appendChild(g);
+}
+async function revs(box){
+  box.textContent='';
+  var r=await sb.from('reviews').select('product_id,rating,comment,created_at,visible').order('created_at',{ascending:false});
+  if(r.error){box.appendChild(h('p',{class:'note',text:missing(r.error,'O recurso Minhas Avaliações')}));return;}
+  if(!r.data.length){box.appendChild(h('div',{class:'empty',text:'Você ainda não avaliou nenhum perfume. Depois de uma compra com pagamento confirmado, a opção "Avaliar produto" aparece na página do perfume.'}));return;}
+  var map=await names(r.data.map(function(x){return x.product_id;}));
+  r.data.forEach(function(x){var p=map[x.product_id];
+    box.appendChild(h('article',{class:'rvx'},[h('div',{class:'oh'},[p?h('a',{href:'/produto/?id='+encodeURIComponent(x.product_id)+'#avaliacoes',style:'font-weight:600;color:var(--gold-hi)',text:p.name}):h('b',{text:'Perfume indisponível'}),stars(x.rating)]),h('time',{class:'note',datetime:x.created_at,text:dt(x.created_at)+(x.visible===false?' · oculta pela loja':'')}),x.comment?h('p',{text:x.comment}):h('p',{class:'note',text:'(Só a nota.)'})]));});
 }
 async function orders(box){
   var r=await sb.from('orders').select('id,number,status,total_cents,created_at').order('created_at',{ascending:false}).limit(50);

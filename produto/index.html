@@ -40,7 +40,7 @@ svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-widt
 #sug img{width:40px;height:40px;object-fit:cover;background:#fff;border-radius:6px}
 #sug small{display:block;color:var(--grey)}
 #sug .none{padding:14px;color:var(--grey)}
-.acct{display:flex;align-items:center;gap:8px;font-weight:500;white-space:nowrap}
+.acct{position:relative;display:flex;align-items:center;gap:8px;font-weight:500;white-space:nowrap}
 .acct:hover{color:var(--gold-hi)}
 .cart{position:relative;width:46px;height:46px;display:grid;place-items:center;color:var(--gold);border-radius:50%}
 .cart:hover{background:rgba(214,173,55,.12)}
@@ -88,6 +88,7 @@ h1{font-size:clamp(1.9rem,3.6vw,2.8rem);line-height:1.1;margin:4px 0 6px}
 .qty button:hover:not(:disabled){background:rgba(214,173,55,.15)}
 .qty button:disabled{opacity:.4;cursor:not-allowed}
 .qty output{min-width:48px;text-align:center;font-weight:600}
+.fbtn{width:100%;margin-top:12px;min-height:50px}
 .btns{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
 .btn{min-height:58px;border-radius:10px;display:flex;gap:10px;align-items:center;justify-content:center;font-weight:600;font-size:1.05rem;cursor:pointer;border:1px solid var(--gold);transition:box-shadow .25s,background .25s,color .25s,transform .15s;padding:0 18px}
 .btn.p{background:linear-gradient(180deg,var(--gold-hi),var(--gold) 55%,var(--gold-lo));color:#080808}
@@ -196,7 +197,7 @@ details a{color:var(--gold-hi);text-decoration:underline}
     <input id="q" type="search" placeholder="Buscar perfumes..." aria-label="Buscar perfumes" aria-controls="sug" aria-expanded="false" enterkeyhint="search">
     <div id="sug" role="listbox" hidden></div>
   </form>
-  <a class="acct" href="/conta/" aria-label="Minha conta"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>Minha Conta</span></a>
+  <a class="acct" href="/minha-conta/" aria-label="Minha conta"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>Minha Conta</span></a>
   <a class="cart" href="/?carrinho=1" aria-label="Abrir carrinho"><svg class="i" viewBox="0 0 24 24"><path d="M3 4h2.500l2.2 10.200a1.5 1.5 0 0 0 1.5 1.200h7.600a1.5 1.5 0 0 0 1.5-1.100L20 8H6.200"/><circle cx="9.500" cy="19.500" r="1.200"/><circle cx="17" cy="19.500" r="1.200"/></svg><span class="badge" id="badge" hidden>0</span></a>
   <button class="burger" id="burger" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div></header>
@@ -204,6 +205,7 @@ details a{color:var(--gold-hi);text-decoration:underline}
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="/config.js"></script>
+<script src="/js/conta-menu.js" defer></script>
 <script src="/vendor/supabase.js"></script>
 <script>
 (function(){
@@ -322,6 +324,24 @@ function renderRateRow(){
   else r.appendChild(h('span',{class:'note',text:'Ainda sem avaliações'}));
   r.appendChild(h('a',{href:'#avaliacoes',class:'note',style:'margin-left:auto',text:'Avaliar produto',onclick:function(e){e.preventDefault();openTab('av',true);var b=$('rv-btn');if(b)b.click();}}));
 }
+/* Favoritos: gravados na conta do cliente (tabela favorites, protegida por RLS) */
+function favButton(p){
+  if(!sb)return null;
+  var heart=function(on){var s=svg('<path d="M12 20s-7-4.500-7-10a4 4 0 017-2.500A4 4 0 0119 10c0 5.500-7 10-7 10z"/>');if(on)s.style.fill='currentColor';return s;};
+  var lab=h('span',{text:'Favoritar'}),b=h('button',{class:'btn s fbtn',type:'button','aria-pressed':'false'},[heart(false),lab]),on=false,busy=false;
+  function paint(){b.setAttribute('aria-pressed',String(on));lab.textContent=on?'Nos favoritos':'Favoritar';b.replaceChild(heart(on),b.firstChild);}
+  (async function(){try{var s=(await sb.auth.getSession()).data.session;if(!s)return;var r=await sb.from('favorites').select('product_id').eq('product_id',p.id);if(!r.error&&r.data&&r.data.length){on=true;paint();}}catch(e){}})();
+  b.addEventListener('click',async function(){
+    if(busy)return;var s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}
+    if(!s){location.href='/conta/?next='+encodeURIComponent(location.pathname+location.search);return;}
+    busy=true;
+    var r=on?await sb.from('favorites').delete().eq('product_id',p.id):await sb.from('favorites').insert({user_id:s.user.id,product_id:p.id});
+    busy=false;
+    if(r.error){var c=String(r.error.code||'');toast(c==='42P01'||c==='PGRST205'?'Favoritos ainda não foi ativado no banco (SQL 08).':'Não foi possível atualizar os favoritos agora.',true);return;}
+    on=!on;paint();toast(on?'Perfume adicionado aos favoritos.':'Perfume removido dos favoritos.');
+  });
+  return b;
+}
 function stockInfo(p){
   if(p.availability==='sold_out')return {c:'out',t:'Esgotado',ic:'lock'};
   if(p.availability==='last_unit')return {c:'low',t:'Última unidade em estoque',ic:'check'};
@@ -421,6 +441,7 @@ function render(){
     h('div',{class:'stock '+si.c},[ico(si.ic),si.t]),
     h('div',{class:'buy-row'},[h('label',{text:'Quantidade:'}),out?h('span',{class:'note',text:'—'}):qtyBox(p)]),
     h('div',{class:'btns'},[add,now]),
+    favButton(p),
     h('div',{class:'trust'},[
       h('div',{},[ico('wa'),h('span',{},[h('b',{text:'Atendimento direto'}),h('small',{text:'Pedido e dúvidas pelo WhatsApp'})])]),
       h('div',{},[ico('pix'),h('span',{},[h('b',{text:'Pagamento por PIX'}),h('small',{text:'Combinado com o atendimento'})])]),
