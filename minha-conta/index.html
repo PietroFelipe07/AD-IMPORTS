@@ -73,6 +73,16 @@ function field(id,label,opts){opts=opts||{};var i=opts.select?h('select',{id:id,
   if(opts.select){i.appendChild(h('option',{value:'',text:'Selecione'}));UFS.forEach(function(u){i.appendChild(h('option',{value:u,text:u}));});}
   return h('div',{class:'f'},[h('label',{for:id,text:label}),i]);}
 
+function explain(e){
+  var c=String(e&&e.code||''),m=String(e&&e.message||'');
+  var base=c==='42P01'||c==='PGRST205'||/relation .*profiles|schema cache|Could not find the table/i.test(m)?'A tabela de perfis ainda não existe no banco. O administrador precisa rodar o SQL 07 no Supabase.'
+   :c==='42501'||/row-level security|permission denied/i.test(m)?'O banco recusou a gravação por permissão (RLS). O administrador precisa conferir as políticas da tabela profiles (SQL 07).'
+   :c==='23514'?'Algum dado está em formato inválido (confira telefone com DDD e nome).'
+   :c==='23503'?'Sua conta não foi encontrada no banco. Saia e entre novamente.'
+   :/JWT|expired/i.test(m)?'Sua sessão expirou. Saia e entre novamente.'
+   :'Não foi possível salvar agora. Tente novamente.';
+  return base+(c||m?' [código: '+(c||'—')+(m?' · '+m.slice(0,120):'')+']':'');
+}
 async function load(){
   var s=(await sb.auth.getSession()).data.session;
   if(!s){location.replace('/conta/?next='+encodeURIComponent('/minha-conta/'));return;}
@@ -97,7 +107,7 @@ async function load(){
   try{var r=await sb.from('profiles').select('*').eq('id',user.id);
     if(r.data&&r.data.length){var p=r.data[0],ad=p.address||{};if(p.full_name)$('p-name').value=p.full_name;$('p-phone').value=p.phone||'';
       $('p-cep').value=ad.cep||'';$('p-street').value=ad.street||'';$('p-number').value=ad.number||'';$('p-district').value=ad.district||'';$('p-city').value=ad.city||'';$('p-state').value=ad.state||'';$('p-comp').value=ad.complement||'';}
-    else if(r.error)say(msg,'O cadastro de dados ainda não foi ativado na loja.',false);
+    else if(r.error)say(msg,explain(r.error),false);
   }catch(e){}
   form.addEventListener('submit',async function(e){
     e.preventDefault();say(msg,'',true);
@@ -109,7 +119,7 @@ async function load(){
     $('p-save').disabled=true;
     var r=await sb.from('profiles').upsert({id:user.id,full_name:name,phone:ph||null,address:ad,updated_at:new Date().toISOString()});
     $('p-save').disabled=false;
-    if(r.error)say(msg,'Não foi possível salvar agora. Tente novamente.',false);else say(msg,'Dados salvos.',true);
+    if(r.error){console.error('profiles upsert',r.error);say(msg,explain(r.error),false);}else say(msg,'Dados salvos.',true);
   });
   $('p-out').addEventListener('click',async function(){await sb.auth.signOut();location.replace('/');});
   $('p-pass').addEventListener('click',async function(){
