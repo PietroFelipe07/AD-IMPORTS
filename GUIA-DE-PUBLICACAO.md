@@ -31,7 +31,7 @@ O Netlify precisa "construir" o site para ler suas variáveis, então o caminho 
    | Variável | Valor |
    |---|---|
    | `SUPABASE_PUBLISHABLE_KEY` | a chave `sb_publishable_...` |
-   | `WHATSAPP_NUMBER` | seu WhatsApp, só dígitos: 55 + DDD + número (ex.: 5541912345678) |
+   | `WHATSAPP_NUMBER` | opcional: já vem 5541987748879; só preencha para trocar o número |
    | `SUPABASE_URL` | opcional (já é o seu projeto) |
 
 4. **Deploy**. Se faltar a chave ou ela for a errada (secret/service_role), o deploy **falha de propósito** com uma mensagem clara — assim a loja nunca sobe quebrada ou com chave perigosa.
@@ -55,3 +55,30 @@ O Netlify precisa "construir" o site para ler suas variáveis, então o caminho 
 - **Painel diz "sem permissão"**: passo A3 não foi feito (ou e-mail diferente).
 - **Erro ao subir foto**: use JPG/PNG/WebP (o painel reduz automaticamente; limite 5 MB).
 - Projeto gratuito do Supabase pausa após ~1 semana sem uso: clique em *Restore project*.
+
+## Página individual do perfume e avaliações (branch `feature/pagina-produto`)
+
+1. No Supabase → **SQL Editor**, rode `supabase/06-clientes-avaliacoes.sql` (pode rodar mais de uma vez). Ele liga os pedidos à conta do cliente e cria as avaliações (só quem comprou com pagamento confirmado avalia, uma vez por compra).
+2. **Authentication → Providers → Email**: mantenha o cadastro (sign-ups) ligado.
+3. **Authentication → URL Configuration**: inclua em *Redirect URLs* `https://SEU-SITE/conta/` e a URL da prévia (`https://deploy-preview-N--ad-imports.netlify.app/conta/`).
+4. Login com Google: crie um *OAuth Client (Web)* no Google Cloud, com redirect `https://vzawwpivqpnmsrqplzjo.supabase.co/auth/v1/callback`, e cole Client ID/Secret em **Providers → Google**.
+5. Para esconder uma avaliação indevida: Table Editor → `reviews` → `visible = false`.
+
+Sem rodar o passo 1 a página do perfume funciona normalmente, só sem avaliações.
+
+## Contas de clientes, Minha Conta e compra com login (atualização)
+
+**Ordem dos SQLs no Supabase (SQL Editor):** `06-clientes-avaliacoes.sql` e depois `07-minha-conta-compra-com-login.sql`. Os dois podem ser rodados mais de uma vez e não apagam dados.
+
+- O **07** cria a tabela `profiles` (cada cliente só lê e altera o próprio perfil) e passa a **exigir login** em `create_order`: pedido sem conta é recusado pelo próprio banco.
+- **Pedidos antigos** (feitos antes das contas) ficam sem dono. Para listar: `select number, customer_name, phone, status, created_at from public.orders where user_id is null order by number;`. Não são ligados automaticamente a nenhuma conta.
+- Atenção: depois de rodar o **07**, o site publicado ANTES desta versão deixa de conseguir registrar pedidos (ele chama a função sem login). Rode o 07 somente quando esta versão estiver publicada, ou publique e rode em seguida.
+- Telas novas: `/minha-conta/` (dados + histórico de pedidos). Avaliar: botão "Avaliar produto" na página do perfume.
+
+## Menu de usuário, Favoritos e Minhas Avaliações
+
+Ordem dos SQLs no Supabase: `06` → `07` (ou `07a` se só quiser o perfil) → `08-favoritos-e-minhas-avaliacoes.sql`.
+
+- O **08** cria só a tabela `favorites` (RLS: cada cliente lê, cria e apaga apenas os próprios) e, se a tabela `reviews` já existir (SQL 06), deixa o cliente **ler** as próprias avaliações. Não altera pedidos, produtos, checkout, pagamento nem estoque.
+- Sem o 08: o botão Favoritar e as abas Favoritos/Minhas Avaliações mostram um aviso claro de que o recurso ainda não foi ativado. O restante do site continua funcionando.
+- Meus Pedidos depende do `06` (política que deixa o cliente ver os próprios pedidos).
