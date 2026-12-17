@@ -20,7 +20,7 @@ fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
 for (const f of ['index.html', 'robots.txt', '_headers'])
   fs.copyFileSync(path.join(root, f), path.join(dist, f));
-for (const d of ['admin', 'conta', 'produto', 'img', 'vendor']) fs.cpSync(path.join(root, d), path.join(dist, d), { recursive: true });
+for (const d of ['admin', 'conta', 'minha-conta', 'produto', 'img', 'vendor']) fs.cpSync(path.join(root, d), path.join(dist, d), { recursive: true });
 fs.writeFileSync(path.join(dist, 'config.js'),
   '/* gerado no deploy a partir das variáveis do Netlify (valores públicos) */\n' +
   'var AD_WHATSAPP = ' + JSON.stringify(wa) + ';\n' +

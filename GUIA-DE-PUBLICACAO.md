@@ -65,3 +65,12 @@ O Netlify precisa "construir" o site para ler suas variáveis, então o caminho 
 5. Para esconder uma avaliação indevida: Table Editor → `reviews` → `visible = false`.
 
 Sem rodar o passo 1 a página do perfume funciona normalmente, só sem avaliações.
+
+## Contas de clientes, Minha Conta e compra com login (atualização)
+
+**Ordem dos SQLs no Supabase (SQL Editor):** `06-clientes-avaliacoes.sql` e depois `07-minha-conta-compra-com-login.sql`. Os dois podem ser rodados mais de uma vez e não apagam dados.
+
+- O **07** cria a tabela `profiles` (cada cliente só lê e altera o próprio perfil) e passa a **exigir login** em `create_order`: pedido sem conta é recusado pelo próprio banco.
+- **Pedidos antigos** (feitos antes das contas) ficam sem dono. Para listar: `select number, customer_name, phone, status, created_at from public.orders where user_id is null order by number;`. Não são ligados automaticamente a nenhuma conta.
+- Atenção: depois de rodar o **07**, o site publicado ANTES desta versão deixa de conseguir registrar pedidos (ele chama a função sem login). Rode o 07 somente quando esta versão estiver publicada, ou publique e rode em seguida.
+- Telas novas: `/minha-conta/` (dados + histórico de pedidos). Avaliar: botão "Avaliar produto" na página do perfume.

@@ -269,26 +269,43 @@ function summary(R){
     return h('div',{class:'bar-r'},[h('span',{text:n+' ★'}),h('i',{},[(function(){var s=h('span');s.style.width=pc+'%';return s;})()]),h('span',{text:pc+'%'})]);});
   return h('div',{class:'sum'},[h('div',{class:'avg'},[h('strong',{text:String(R.rating.average).replace('.',',')}),h('small',{text:' de 5'}),stars(Number(R.rating.average),'1.3rem'),h('small',{text:t+(t===1?' avaliação':' avaliações')})]),h('div',{class:'bars'},rows)]);
 }
-async function reviewForm(box,R){
-  box.textContent='';
-  if(!R.ok||!sb)return;
-  var s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}
-  if(!s){box.appendChild(h('div',{class:'formbox'},[h('h3',{text:'Avalie este perfume'}),h('p',{class:'note',style:'margin:0'},['Somente clientes com compra confirmada deste perfume podem avaliar. ',h('a',{href:'/conta/?next='+encodeURIComponent(location.pathname+location.search+'#avaliacoes'),text:'Entre na sua conta'}),' para continuar.'])]));return;}
-  var can=0;try{var r=await sb.rpc('can_review',{p_product:P.id});can=r.error?0:Number(r.data)||0;}catch(e){}
-  if(can<1){box.appendChild(h('div',{class:'formbox'},[h('h3',{text:'Avalie este perfume'}),h('p',{class:'note',style:'margin:0',text:'Você poderá avaliar este perfume depois de uma compra confirmada pela AD Imports (uma avaliação por compra).'})]));return;}
+var watch=null;
+function loginUrl(){return '/conta/?next='+encodeURIComponent(location.pathname+location.search+'#avaliacoes');}
+function noteBox(t,withLogin){return h('div',{class:'formbox'},[h('h3',{text:'Avalie este perfume'}),h('p',{class:'note',style:'margin:0'},[t,withLogin?[' ',h('a',{href:loginUrl(),text:'Entrar na minha conta'})]:null].reduce(function(a,b){return a.concat(b==null?[]:b);},[]))]);}
+function formFor(area){
   var pick=h('div',{class:'pick',role:'radiogroup','aria-label':'Sua nota de 1 a 5 estrelas'});
   for(var n=5;n>=1;n--){pick.appendChild(h('input',{type:'radio',name:'nota',id:'n'+n,value:String(n)}));pick.appendChild(h('label',{for:'n'+n,title:n+(n===1?' estrela':' estrelas'),'aria-label':n+(n===1?' estrela':' estrelas'),text:'★'}));}
   var ta=h('textarea',{maxlength:'1000',placeholder:'Conte como foi a sua experiência com este perfume (opcional)',id:'rv-txt','aria-label':'Seu comentário'}),cnt=h('div',{class:'cnt',text:'0/1000'});
   ta.addEventListener('input',function(){cnt.textContent=ta.value.length+'/1000';});
   var send=h('button',{class:'btn p',type:'button',text:'ENVIAR AVALIAÇÃO'}),err=h('p',{class:'note',style:'color:var(--bad);margin:10px 0 0',role:'alert',hidden:true});
   send.addEventListener('click',async function(){
-    err.hidden=true;var sel=box.querySelector('input[name=nota]:checked');if(!sel){err.textContent='Escolha uma nota de 1 a 5 estrelas.';err.hidden=false;return;}
+    err.hidden=true;var sel=area.querySelector('input[name=nota]:checked');if(!sel){err.textContent='Escolha uma nota de 1 a 5 estrelas.';err.hidden=false;return;}
     send.disabled=true;send.textContent='ENVIANDO…';
     try{var r=await sb.rpc('create_review',{p_product:P.id,p_rating:Number(sel.value),p_comment:ta.value});if(r.error)throw r.error;
-      toast('Avaliação enviada. Obrigado!');await renderReviewsArea();}
-    catch(e){err.textContent=String(e.message||'Não foi possível enviar agora.').replace(/^.*?:\s*(?=Só é|Escolha|O comentário|Faça)/,'');err.hidden=false;send.disabled=false;send.textContent='ENVIAR AVALIAÇÃO';}
+      clearInterval(watch);toast('Avaliação enviada. Obrigado!');await renderReviewsArea();}
+    catch(e){err.textContent=String(e.message||'Não foi possível enviar agora.');err.hidden=false;send.disabled=false;send.textContent='ENVIAR AVALIAÇÃO';}
   });
-  box.appendChild(h('div',{class:'formbox'},[h('h3',{text:'Avalie este perfume'}),h('p',{class:'note',style:'margin-top:0',text:'Sua compra foi confirmada. Conte o que achou:'}),pick,ta,cnt,send,err]));
+  return h('div',{class:'formbox'},[h('h3',{text:'Avalie este perfume'}),h('p',{class:'note',style:'margin-top:0',text:'Sua compra foi confirmada. Conte o que achou:'}),pick,ta,cnt,send,err]);
+}
+/* Decide o que mostrar: a conferência final é sempre feita pelo banco (can_review / create_review). */
+async function evalReview(area,clicked){
+  var s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}
+  if(!s){if(clicked){location.href=loginUrl();}return;}
+  var can=0;try{var r=await sb.rpc('can_review',{p_product:P.id});can=r.error?0:Number(r.data)||0;}catch(e){}
+  if(can>0){if(!area.querySelector('.formbox textarea')){area.textContent='';area.appendChild(formFor(area));}clearInterval(watch);return;}
+  area.textContent='';
+  area.appendChild(noteBox('Para avaliar este perfume você precisa ter uma compra dele com pagamento confirmado pela AD Imports (uma avaliação por compra). Assim que o pagamento for confirmado, o formulário aparece aqui automaticamente.'));
+  clearInterval(watch);watch=setInterval(function(){if(document.hidden)return;evalReview(area,false);},30000);
+}
+async function reviewForm(box,R){
+  box.textContent='';clearInterval(watch);
+  if(!R.ok||!sb)return;
+  var area=h('div',{id:'rv-area'}),btn=h('button',{class:'btn p',type:'button',id:'rv-btn',style:'margin:18px 0 0;width:100%;max-width:320px',text:'Avaliar produto'});
+  btn.addEventListener('click',function(){evalReview(area,true);});
+  box.appendChild(btn);box.appendChild(area);
+  var s=null;try{s=(await sb.auth.getSession()).data.session;}catch(e){}
+  if(s&&location.hash==='#avaliacoes')evalReview(area,false);       /* voltou do login */
+  document.addEventListener('visibilitychange',function(){if(!document.hidden&&area.querySelector('.formbox')&&!area.querySelector('textarea'))evalReview(area,false);});
 }
 var REV=null;
 async function renderReviewsArea(){
@@ -303,6 +320,7 @@ function renderRateRow(){
   var r=$('rate');r.textContent='';var t=REV&&REV.rating&&REV.rating.total||0;
   if(t){r.appendChild(stars(Number(REV.rating.average)));r.appendChild(h('b',{text:String(REV.rating.average).replace('.',',')}));r.appendChild(h('a',{href:'#avaliacoes',text:'('+t+(t===1?' avaliação)':' avaliações)'),onclick:function(e){e.preventDefault();openTab('av',true);}}));}
   else r.appendChild(h('span',{class:'note',text:'Ainda sem avaliações'}));
+  r.appendChild(h('a',{href:'#avaliacoes',class:'note',style:'margin-left:auto',text:'Avaliar produto',onclick:function(e){e.preventDefault();openTab('av',true);var b=$('rv-btn');if(b)b.click();}}));
 }
 function stockInfo(p){
   if(p.availability==='sold_out')return {c:'out',t:'Esgotado',ic:'lock'};

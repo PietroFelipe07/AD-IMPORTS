@@ -302,7 +302,7 @@ button.cta:disabled::before{display:none}
       <a href="#contato">Contato</a>
     </nav>
     <div class="tools">
-      <a class="acct" href="/conta/" aria-label="Entrar ou criar conta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></a>
+      <a class="acct" href="/minha-conta/" aria-label="Minha conta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></a>
       <a class="cart" href="#carrinho" data-cart-open aria-label="Abrir carrinho de compras" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.5l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h7.6a1.5 1.5 0 0 0 1.5-1.1L20 8H6.2"/><circle cx="9.5" cy="19.5" r="1.2"/><circle cx="17" cy="19.5" r="1.2"/></svg><span class="badge" data-badge hidden>0</span></a>
       <button class="burger" id="burger" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu"><span></span><span></span></button>
     </div>
@@ -661,8 +661,13 @@ window.AD_READY.then(function(){
     $('ck-total').textContent=brl(total());
     if(!items.length&&layerOn(checkout)){hide(checkout,false);openDrawer();}
   }
+  /* Loja com banco de dados: comprar exige conta. O banco também recusa pedido sem login. */
+  function liveMode(){var C=window.AD_CONFIG||{};return !!(C.supabaseUrl&&C.supabaseKey);}
+  function hasSession(){try{var o=JSON.parse(localStorage.getItem('ad-cliente-auth')||'null');return !!(o&&(o.refresh_token||o.access_token));}catch(e){return false;}}
+  function goLogin(){location.href='/conta/?next='+encodeURIComponent('/?retomar=checkout');}
   function openCheckout(){
     if(!items.length){toast('Seu carrinho está vazio.');return;}
+    if(liveMode()&&!hasSession()){toast('Entre na sua conta para finalizar a compra.');setTimeout(goLogin,900);return;}
     clearErrors();$('ck-alert').classList.remove('on');$('ck-after').classList.remove('on');$('ck-after').textContent='';
     renderSummary();hide(drawer,false);show(checkout,'#f-name');checkout.scrollTop=0;
   }
@@ -745,16 +750,22 @@ window.AD_READY.then(function(){
       document.head.appendChild(sc);
     });
   }
+  /* Modo loja (banco configurado): o pedido TEM de ser registrado na conta antes de abrir o WhatsApp. */
   function registerOrder(d){
     var C=window.AD_CONFIG||{},base=String(C.supabaseUrl||'').replace(/\/+$/,'');
-    if(!base||!C.supabaseKey)return;
     var uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     var its=items.map(function(x){return {id:x.id,qty:x.qty};});
-    if(!its.length||its.some(function(x){return !uuid.test(x.id);}))return;
+    if(!its.length||its.some(function(x){return !uuid.test(x.id);}))return Promise.reject({msg:'Carrinho com produto inválido. Esvazie o carrinho e adicione de novo.'});
     var body=JSON.stringify({p_name:d.name,p_phone:digits(d.phone),p_address:{cep:digits(d.cep),street:d.street,number:d.number,district:d.district,city:d.city,state:d.state,complement:d.complement||''},p_items:its});
-    authToken().then(function(tok){
-      var hd={'Content-Type':'application/json',apikey:C.supabaseKey};if(tok)hd.Authorization='Bearer '+tok;
-      fetch(base+'/rest/v1/rpc/create_order',{method:'POST',keepalive:true,headers:hd,body:body}).catch(function(){});
+    return authToken().then(function(tok){
+      if(!tok)return Promise.reject({auth:true,msg:'Sua sessão expirou. Entre novamente para finalizar.'});
+      return fetch(base+'/rest/v1/rpc/create_order',{method:'POST',headers:{'Content-Type':'application/json',apikey:C.supabaseKey,Authorization:'Bearer '+tok},body:body}).then(function(r){
+        return r.json().catch(function(){return {};}).then(function(j){
+          if(r.ok)return j;
+          var m=String(j&&(j.message||j.msg)||'');
+          return Promise.reject({auth:r.status===401||/login/i.test(m),msg:/^(Nome|Telefone|Endereço|Itens|Quantidade|Produto|Muitos|Faça login)/.test(m)?m:'Não foi possível registrar o pedido agora. Tente novamente.'});
+        });
+      },function(){return Promise.reject({msg:'Sem conexão para registrar o pedido. Tente novamente.'});});
     });
   }
   $('ck-form').addEventListener('submit',function(e){
@@ -765,16 +776,31 @@ window.AD_READY.then(function(){
     if(!v.ok){v.first.focus();alertBox.textContent='Confira os campos destacados para continuar.';alertBox.classList.add('on');return;}
     if(!waReady()){alertBox.textContent='O WhatsApp da loja ainda não foi configurado. Avise a AD Imports por outro canal.';alertBox.classList.add('on');return;}
     var url=waLink(buildMessage(v.data));
-    var w=window.open(url,'_blank','noopener');
-    registerOrder(v.data);
-    var after=$('ck-after');after.textContent='';
-    after.appendChild(document.createTextNode('WhatsApp aberto com o seu pedido. Se não abriu, '));
-    var a=mk('a',null,'toque aqui para abrir');a.href=url;a.target='_blank';a.rel='noopener';after.appendChild(a);
-    after.appendChild(document.createTextNode('. Depois de enviar a mensagem, a AD Imports responde com a chave PIX. '));
-    var clr=mk('button','ck-edit','JÁ ENVIEI: ESVAZIAR CARRINHO');clr.type='button';
-    clr.addEventListener('click',function(){items=[];save(items);hide(checkout,false);$('ck-form').reset();toast('Carrinho esvaziado.');});
-    after.appendChild(clr);after.classList.add('on');
-    if(!w)after.scrollIntoView({block:'nearest'});
+    var btn=$('ck-send');
+    function finish(w,num){
+      var after=$('ck-after');after.textContent='';
+      if(num)after.appendChild(document.createTextNode('Pedido nº '+num+' registrado na sua conta. '));
+      after.appendChild(document.createTextNode('WhatsApp aberto com o seu pedido. Se não abriu, '));
+      var a=mk('a',null,'toque aqui para abrir');a.href=url;a.target='_blank';a.rel='noopener';after.appendChild(a);
+      after.appendChild(document.createTextNode('. Depois de enviar a mensagem, a AD Imports responde com a chave PIX. '));
+      var clr=mk('button','ck-edit','JÁ ENVIEI: ESVAZIAR CARRINHO');clr.type='button';
+      clr.addEventListener('click',function(){items=[];save(items);hide(checkout,false);$('ck-form').reset();toast('Carrinho esvaziado.');});
+      after.appendChild(clr);after.classList.add('on');
+      if(!w)after.scrollIntoView({block:'nearest'});
+    }
+    if(!liveMode()){finish(window.open(url,'_blank','noopener'));return;}   /* prévia sem banco: como antes */
+    if(!hasSession()){goLogin();return;}
+    var w=window.open('about:blank','_blank');            /* abre já (clique do cliente) para o navegador não bloquear */
+    btn.disabled=true;var txt=btn.textContent;btn.textContent='REGISTRANDO PEDIDO…';
+    registerOrder(v.data).then(function(r){
+      btn.disabled=false;btn.textContent=txt;
+      if(w&&!w.closed){try{w.location.href=url;}catch(e){w=null;}}
+      finish(w,r&&r.number);
+    },function(err){
+      btn.disabled=false;btn.textContent=txt;try{if(w)w.close();}catch(e){}
+      if(err&&err.auth){toast('Entre na sua conta para finalizar.');setTimeout(goLogin,900);return;}
+      alertBox.textContent=(err&&err.msg)||'Não foi possível registrar o pedido. Tente novamente.';alertBox.classList.add('on');
+    });
   });
 
   /* ---------- teclado: Esc fecha a camada de cima; Tab fica dentro dela ---------- */
@@ -794,9 +820,9 @@ window.AD_READY.then(function(){
   /* vindo da página do perfume: ?carrinho=1 abre o carrinho, ?checkout=1 abre o formulário do pedido */
   try{
     var qs=new URLSearchParams(location.search);
-    if(qs.get('checkout')==='1'){if(items.length)openCheckout();else openDrawer();}
+    if(qs.get('checkout')==='1'||qs.get('retomar')==='checkout'){if(items.length)openCheckout();else openDrawer();}
     else if(qs.get('carrinho')==='1')openDrawer();
-    if(qs.has('checkout')||qs.has('carrinho'))history.replaceState(null,'',location.pathname+location.hash);
+    if(qs.has('checkout')||qs.has('carrinho')||qs.has('retomar'))history.replaceState(null,'',location.pathname+location.hash);
   }catch(e){}
 });
 </script>
