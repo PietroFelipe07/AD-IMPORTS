@@ -215,7 +215,6 @@ button.cta:disabled::before{display:none}
 .tot{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
 .tot span{color:var(--grey);letter-spacing:.14em;font-size:.85rem}
 .tot strong{font-family:"Bodoni Moda",serif;font-size:1.7rem;color:var(--gold-hi)}
-.frete-box:empty{display:none}.dr-foot .frete-box{margin-bottom:14px}.ck-sum .frete-box{margin:14px 0}
 .dr-foot small{display:block;color:var(--grey);font-size:.78rem;margin-bottom:16px}
 .dr-foot .cta{display:block;width:100%;text-align:center}
 .empty-cart{text-align:center;padding:64px 12px}
@@ -293,7 +292,6 @@ button.cta:disabled::before{display:none}
 </style>
 <script src="/config.js"></script>
 <script src="/js/conta-menu.js" defer></script>
-<script src="/js/frete.js"></script>
 </head>
 <body>
 <header>
@@ -391,7 +389,6 @@ button.cta:disabled::before{display:none}
   <div class="dr-body" id="dr-body"></div>
   <div class="dr-foot" id="dr-foot" hidden>
     <div class="tot"><span>TOTAL</span><strong id="dr-total">R$ 0,00</strong></div>
-    <div id="dr-frete" class="frete-box"></div>
     <small>Frete e forma de pagamento combinados no WhatsApp.</small>
     <button class="cta" type="button" id="dr-go">FINALIZAR PEDIDO</button>
   </div>
@@ -429,7 +426,6 @@ button.cta:disabled::before{display:none}
       <aside class="ck-sum" aria-label="Resumo do pedido">
         <h3>RESUMO DO PEDIDO</h3>
         <div id="ck-items"></div>
-        <div id="ck-frete" class="frete-box"></div>
         <div class="tot"><span>TOTAL</span><strong id="ck-total">R$ 0,00</strong></div>
         <p>O pagamento é feito por PIX: depois que você enviar o pedido, a AD Imports responde no WhatsApp com a chave.</p>
         <div class="ck-alert" id="ck-alert" role="alert"></div>
@@ -675,11 +671,6 @@ window.AD_READY.then(function(){
     if(liveMode()&&!hasSession()){toast('Entre na sua conta para finalizar a compra.');setTimeout(goLogin,900);return;}
     clearErrors();$('ck-alert').classList.remove('on');$('ck-after').classList.remove('on');$('ck-after').textContent='';
     renderSummary();hide(drawer,false);show(checkout,'#f-name');checkout.scrollTop=0;
-  }
-  /* Frete (módulo preparatório): só o campo de CEP e o aviso; nada é somado ao total enquanto o frete real está desligado */
-  if(window.ADFrete){
-    ADFrete.mount($('dr-frete'),{title:'CALCULAR FRETE',getItems:function(){return items;}});
-    ADFrete.mount($('ck-frete'),{cepInput:$('f-cep'),getItems:function(){return items;}});
   }
   $('dr-go').addEventListener('click',openCheckout);
   $('ck-back').addEventListener('click',function(){hide(checkout,false);openDrawer();});

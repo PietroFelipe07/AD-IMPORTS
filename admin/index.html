@@ -121,7 +121,6 @@ table.it td.r,table.it th.r{text-align:right}
   dl.kv{grid-template-columns:1fr;gap:0}dl.kv dt{margin-top:8px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-.pack{border:1px solid rgba(214,173,55,.3);border-radius:10px;padding:12px 14px;margin:6px 0 12px}.pack h4{margin:0 0 10px;font-size:.78rem;letter-spacing:.12em;color:#D6AD37}
 </style>
 </head>
 <body>
@@ -390,14 +389,8 @@ function productModal(p){
     avail:h('select',{},[h('option',{value:'auto',text:'Automática (pelo estoque)',selected:!p.sold_out}),h('option',{value:'out',text:'Marcar como ESGOTADO',selected:!!p.sold_out})]),
     order:h('input',{type:'number',step:'1',inputmode:'numeric',value:p.sort_order==null?'':p.sort_order}),
     visible:h('input',{type:'checkbox',checked:p.visible!==false,id:'f-vis'}),
-    file:h('input',{type:'file',accept:'image/*',multiple:true}),
-    wg:h('input',{type:'number',min:'1',max:'30000',step:'1',inputmode:'numeric',value:p.weight_g==null?'':p.weight_g,placeholder:'Em branco'}),
-    hc:h('input',{type:'number',min:'0.1',max:'200',step:'0.1',inputmode:'decimal',value:p.height_cm==null?'':p.height_cm,placeholder:'Em branco'}),
-    wc:h('input',{type:'number',min:'0.1',max:'200',step:'0.1',inputmode:'decimal',value:p.width_cm==null?'':p.width_cm,placeholder:'Em branco'}),
-    lc:h('input',{type:'number',min:'0.1',max:'200',step:'0.1',inputmode:'decimal',value:p.length_cm==null?'':p.length_cm,placeholder:'Em branco'})
+    file:h('input',{type:'file',accept:'image/*',multiple:true})
   };
-  /* peso/medidas só existem depois do SQL 09; antes disso o bloco avisa e nada é enviado */
-  var hasPack=!isNew?('weight_g' in p):(S.products.length?('weight_g' in S.products[0]):false);
   f.desc.value=p.description||'';f.notes.value=p.notes||'';
   var list=h('div',{class:'imgs'});
   function drawImgs(){
@@ -436,10 +429,6 @@ function productModal(p){
     fld('Inspiração / referência olfativa',f.ref),
     fld('Texto pequeno do card (opcional)',f.kind,'Se vazio, usa o nome da categoria.'),
     h('div',{class:'g2'},[fld('Preço de venda (R$) *',f.price),fld('Preço promocional (R$)',f.promo,'Opcional. Precisa ser menor que o preço de venda.')]),
-    h('div',{class:'pack'},[h('h4',{text:'Embalagem para o frete (pacote já embalado)'}),
-      hasPack?h('div',{},[h('div',{class:'g2'},[fld('Peso (g)',f.wg),fld('Altura (cm)',f.hc)]),h('div',{class:'g2'},[fld('Largura (cm)',f.wc),fld('Comprimento (cm)',f.lc)]),
-        h('small',{text:'Deixe em branco até medir de verdade. Sem peso e as 3 medidas, o frete deste produto fica indisponível (nada é estimado).'})])
-      :h('small',{text:'Disponível depois que o SQL 09 for executado no Supabase.'})]),
     h('div',{class:'g2'},[fld('Quantidade em estoque',f.stock,'Deixe em branco para não controlar o estoque deste produto.'),fld('Disponibilidade',f.avail)]),
     h('div',{class:'fld'},[h('label',{text:'Fotografias (a primeira é a principal)'}),list,f.file,h('small',{text:'Envie do computador ou tire a foto direto do celular. Elas são reduzidas automaticamente.'})]),
     h('div',{class:'chk'},[f.visible,h('label',{for:'f-vis',text:'Visível na loja (desmarque para ocultar temporariamente)'})])
@@ -457,9 +446,6 @@ function productModal(p){
     var vol=f.volume.value.trim()===''?null:Number(f.volume.value);if(vol!==null&&(!Number.isInteger(vol)||vol<=0))return fail('Volume inválido.');
     var ord=f.order.value.trim()===''?null:Number(f.order.value);if(ord!==null&&!Number.isInteger(ord))return fail('Ordem inválida.');
     if(ord===null)ord=p.sort_order!=null?p.sort_order:(S.products.reduce(function(a,x){return Math.max(a,x.sort_order||0);},0)+1);
-    function num(el,int,max,nome){var t=el.value.trim().replace(',','.');if(t==='')return null;var n=Number(t);if(!isFinite(n)||n<=0||n>max||(int&&!Number.isInteger(n)))throw new Error(nome+' inválido.');return n;}
-    var pack={};
-    if(hasPack){try{pack.weight_g=num(f.wg,true,30000,'Peso');pack.height_cm=num(f.hc,false,200,'Altura');pack.width_cm=num(f.wc,false,200,'Largura');pack.length_cm=num(f.lc,false,200,'Comprimento');}catch(e){return fail(e.message);}}
     save.disabled=true;save.textContent='SALVANDO…';
     var uploaded=[];
     try{
@@ -475,7 +461,6 @@ function productModal(p){
       var row={name:name,brand:f.brand.value.trim()||null,category:f.category.value,kind_label:f.kind.value.trim()||null,volume_ml:vol,concentration:f.conc.value.trim()||null,
         description:f.desc.value.trim()||null,notes:f.notes.value.trim()||null,reference:f.ref.value.trim()||null,price_cents:price,promo_price_cents:promo,
         images:urls,stock:stock,sold_out:f.avail.value==='out',visible:f.visible.checked,sort_order:ord};
-      Object.keys(pack).forEach(function(k){row[k]=pack[k];});
       save.textContent='SALVANDO…';
       if(isNew)must(await sb.from('products').insert(row).select('id'));
       else{var r=must(await sb.from('products').update(row).eq('id',p.id).select('id'));if(!r||!r.length)throw new Error('Não foi possível salvar (sem permissão ou produto removido).');}
