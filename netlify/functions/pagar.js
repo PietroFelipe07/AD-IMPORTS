@@ -31,13 +31,18 @@ function criar(deps = {}) {
       let ped = await P.rpc(c, 'pay_load_order', { p_number: numero, p_user: user.id });
       let b = await P.rpc(c, 'pay_begin', { p_number: numero, p_user: user.id, p_method: metodo });
 
+      // cobrança "ativa" que na verdade já acabou no Mercado Pago (Pix vencido, recusada, cancelada): atualiza e começa uma nova, uma única vez
+      if (b.action === 'existing' && b.mp_order_id) {
+        const r0 = await P.reconciliar(c, b.mp_order_id, null, api).catch(() => null);
+        if (r0 && r0.status === 'paid') return P.json(200, { status: 'paid', pedido: numero });
+        if (r0 && ['expired', 'failed', 'canceled'].includes(r0.status)) b = await P.rpc(c, 'pay_begin', { p_number: numero, p_user: user.id, p_method: metodo });
+      }
+
       if (b.action === 'busy') return P.json(409, { erro: 'Seu pagamento já está sendo criado. Aguarde alguns segundos e confira o status.' });
 
       if (b.action === 'existing') {
         // já existe uma cobrança ativa: nunca cria outra por cima
         if (b.method === metodo) {
-          const r = b.mp_order_id ? await P.reconciliar(c, b.mp_order_id, null, api).catch(() => null) : null;
-          if (r && r.status === 'paid') return P.json(200, { status: 'paid', pedido: numero });
           return P.json(200, resposta(b, numero));
         }
         if (b.method === 'pix' && metodo === 'card') {                 // cliente trocou Pix por cartão: cancela o Pix aberto
@@ -107,7 +112,7 @@ function criar(deps = {}) {
         return P.json(200, { status: 'failed', pedido: numero, mensagem: P.motivoRecusa(o.status_detail) });
       return P.json(200, resposta({ method: metodo, status: final, payment_id: b.payment_id, pix_qr_code: pmr.qr_code, pix_qr_base64: pmr.qr_code_base64, pix_expires_at: exp }, numero));
     } catch (e) {
-      if (!(e instanceof P.ErroPag)) console.error('pagar: erro inesperado', e && e.name, process.env.AD_DEBUG ? e.stack : '');
+      if (!(e instanceof P.ErroPag)) console.error('pagar: erro inesperado', e && e.name);
       return P.erro(e);
     }
   };

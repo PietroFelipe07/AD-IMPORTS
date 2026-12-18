@@ -109,6 +109,9 @@ async function reconciliar(c, mpOrderId, eventKey, api) {
     p_event_key: eventKey || null, p_mp_order: String(o.id || mpOrderId), p_order: ref, p_status: st, p_detail: String(o.status_detail || ''),
     p_amount_cents: amount, p_paid_cents: paid, p_currency: String(o.currency || 'BRL').toUpperCase(), p_mp_payment: p0.id ? String(p0.id) : null,
   });
+  if (r && Array.isArray(r.cancel_mp_orders)) {                       // outras cobranças abertas do mesmo pedido: cancela no Mercado Pago (melhor esforço)
+    for (const id of r.cancel_mp_orders) { try { await (api || sdk(c)).cancel({ id: String(id) }); } catch (e) { console.error('cancelar cobrança irmã falhou'); } }
+  }
   return { ...r, status: st };
 }
 
