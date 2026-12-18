@@ -828,7 +828,7 @@ window.AD_READY.then(function(){
 
   /* com o pagamento online ligado, os textos do botão mudam; desligado, nada muda */
   if(window.ADPag)ADPag.ready.then(function(){
-    if(ADPag.active()&&liveMode()){$('ck-send').textContent='FINALIZAR E PAGAR';$('ck-note').textContent='Pague com Pix ou cartão aqui mesmo, sem sair da loja. Se preferir, você também pode combinar o pagamento pelo WhatsApp.';}
+    if(ADPag.active()&&liveMode()){$('ck-send').textContent='PAGAR AGORA';$('ck-note').textContent='Pague com Pix ou cartão aqui mesmo, sem sair da loja. Se preferir, você também pode combinar o pagamento pelo WhatsApp.';}
   });
   /* ---------- teclado: Esc fecha a camada de cima; Tab fica dentro dela ---------- */
   document.addEventListener('keydown',function(e){
