@@ -14,7 +14,7 @@ function config(env = process.env) {
   const prod = env.MP_AMBIENTE === 'production';
   const s = (n) => String(env[n] || '').trim();
   const c = {
-    ativo: s('PAGAMENTO_ATIVO') === 'true',
+    ativo: s('PAGAMENTO_ATIVO').toLowerCase() === 'true',
     ambiente: prod ? 'production' : 'test',
     accessToken: s(prod ? 'MP_ACCESS_TOKEN_PROD' : 'MP_ACCESS_TOKEN_TEST'),
     publicKey: s(prod ? 'MP_PUBLIC_KEY_PROD' : 'MP_PUBLIC_KEY_TEST'),
@@ -25,6 +25,16 @@ function config(env = process.env) {
     sbKey: s('SUPABASE_PUBLISHABLE_KEY'),
     pixValidade: /^PT(\d+H)?(\d+M)?$/.test(s('PIX_VALIDADE')) && s('PIX_VALIDADE') !== 'PT' ? s('PIX_VALIDADE') : 'PT1H',
   };
+  // Diagnóstico SEM valores: só os NOMES do que falta (usado apenas fora de produção, ver pagamento-config)
+  c.faltando = [];
+  if (!c.ativo) c.faltando.push('PAGAMENTO_ATIVO (precisa ser exatamente true)');
+  if (!c.accessToken) c.faltando.push(prod ? 'MP_ACCESS_TOKEN_PROD' : 'MP_ACCESS_TOKEN_TEST');
+  if (!c.publicKey) c.faltando.push(prod ? 'MP_PUBLIC_KEY_PROD' : 'MP_PUBLIC_KEY_TEST');
+  if (!c.webhookSecret) c.faltando.push(prod ? 'MP_WEBHOOK_SECRET_PROD' : 'MP_WEBHOOK_SECRET_TEST');
+  if (c.dbSecret.length < 32) c.faltando.push(c.dbSecret ? 'PAGAMENTO_DB_SEGREDO (menor que 32 caracteres)' : 'PAGAMENTO_DB_SEGREDO');
+  if (!c.sbUrl) c.faltando.push('SUPABASE_URL');
+  if (!c.sbKey) c.faltando.push('SUPABASE_PUBLISHABLE_KEY');
+  if (prod && !c.mpUserId) c.faltando.push('MP_USER_ID');
   c.pronto = !!(c.ativo && c.accessToken && c.publicKey && c.webhookSecret && c.dbSecret.length >= 32 && c.sbUrl && c.sbKey && (!prod || c.mpUserId));
   return c;
 }
