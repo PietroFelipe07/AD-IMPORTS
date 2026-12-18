@@ -292,6 +292,7 @@ button.cta:disabled::before{display:none}
 </style>
 <script src="/config.js"></script>
 <script src="/js/conta-menu.js" defer></script>
+<script src="/js/pagamento.js"></script>
 </head>
 <body>
 <header>
@@ -427,13 +428,14 @@ button.cta:disabled::before{display:none}
         <h3>RESUMO DO PEDIDO</h3>
         <div id="ck-items"></div>
         <div class="tot"><span>TOTAL</span><strong id="ck-total">R$ 0,00</strong></div>
-        <p>O pagamento é feito por PIX: depois que você enviar o pedido, a AD Imports responde no WhatsApp com a chave.</p>
+        <p id="ck-note">O pagamento é feito por PIX: depois que você enviar o pedido, a AD Imports responde no WhatsApp com a chave.</p>
         <div class="ck-alert" id="ck-alert" role="alert"></div>
         <button class="cta" type="submit" form="ck-form" id="ck-send">ENVIAR PEDIDO PELO WHATSAPP</button>
         <div class="ck-after" id="ck-after" role="status"></div>
         <button class="ck-edit" type="button" id="ck-edit">EDITAR CARRINHO</button>
       </aside>
     </div>
+    <div id="ck-pay" hidden></div>
   </div>
 </section>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -791,6 +793,26 @@ window.AD_READY.then(function(){
     }
     if(!liveMode()){finish(window.open(url,'_blank','noopener'));return;}   /* prévia sem banco: como antes */
     if(!hasSession()){goLogin();return;}
+    /* PAGAMENTO ONLINE (Mercado Pago): só se o servidor estiver com PAGAMENTO_ATIVO=true. Desligado = fluxo de sempre acima/abaixo. */
+    if(window.ADPag&&ADPag.active()){
+      btn=$('ck-send');btn.disabled=true;var txt0=btn.textContent;btn.textContent='REGISTRANDO PEDIDO…';
+      registerOrder(v.data).then(function(r){
+        btn.disabled=false;btn.textContent=txt0;
+        var num=r&&r.number,tc=r&&r.total_cents;
+        if(!num||!(tc>0)){alertBox.textContent='Não foi possível registrar o pedido. Tente novamente.';alertBox.classList.add('on');return;}
+        var withNum=buildMessage(v.data).replace('Obrigado!','Pedido nº '+num+' registrado no site.\nObrigado!');
+        var paid='Olá! Meu pedido nº '+num+' na AD Imports foi pago pelo site. Pode me ajudar com a entrega?';
+        document.querySelector('.ck-grid').style.display='none';$('ck-title').textContent='PAGAMENTO';
+        ADPag.open({numero:num,totalCents:tc,host:$('ck-pay'),getToken:authToken,waManual:waLink(withNum),waPaid:'https://wa.me/'+digits(AD_WHATSAPP)+'?text='+encodeURIComponent(paid),
+          onPaid:function(){items=[];save(items);try{changed();}catch(e){}},
+          onClose:function(){hide(checkout,false);$('ck-form').reset();document.querySelector('.ck-grid').style.display='';$('ck-title').textContent='DADOS DE ENTREGA';}});
+      },function(err){
+        btn.disabled=false;btn.textContent=txt0;
+        if(err&&err.auth){toast('Entre na sua conta para finalizar.');setTimeout(goLogin,900);return;}
+        alertBox.textContent=(err&&err.msg)||'Não foi possível registrar o pedido. Tente novamente.';alertBox.classList.add('on');
+      });
+      return;
+    }
     var w=window.open('about:blank','_blank');            /* abre já (clique do cliente) para o navegador não bloquear */
     btn.disabled=true;var txt=btn.textContent;btn.textContent='REGISTRANDO PEDIDO…';
     registerOrder(v.data).then(function(r){
@@ -804,6 +826,10 @@ window.AD_READY.then(function(){
     });
   });
 
+  /* com o pagamento online ligado, os textos do botão mudam; desligado, nada muda */
+  if(window.ADPag)ADPag.ready.then(function(){
+    if(ADPag.active()&&liveMode()){$('ck-send').textContent='FINALIZAR E PAGAR';$('ck-note').textContent='Pague com Pix ou cartão aqui mesmo, sem sair da loja. Se preferir, você também pode combinar o pagamento pelo WhatsApp.';}
+  });
   /* ---------- teclado: Esc fecha a camada de cima; Tab fica dentro dela ---------- */
   document.addEventListener('keydown',function(e){
     var t=top();if(!t)return;

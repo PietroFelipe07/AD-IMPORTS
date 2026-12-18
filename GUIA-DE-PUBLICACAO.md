@@ -82,3 +82,24 @@ Ordem dos SQLs no Supabase: `06` → `07` (ou `07a` se só quiser o perfil) → 
 - O **08** cria só a tabela `favorites` (RLS: cada cliente lê, cria e apaga apenas os próprios) e, se a tabela `reviews` já existir (SQL 06), deixa o cliente **ler** as próprias avaliações. Não altera pedidos, produtos, checkout, pagamento nem estoque.
 - Sem o 08: o botão Favoritar e as abas Favoritos/Minhas Avaliações mostram um aviso claro de que o recurso ainda não foi ativado. O restante do site continua funcionando.
 - Meus Pedidos depende do `06` (política que deixa o cliente ver os próprios pedidos).
+
+
+---
+
+## Pagamento online (Mercado Pago · Pix e cartão) — DESLIGADO por padrão
+
+Com `PAGAMENTO_ATIVO` ausente ou diferente de `true`, o site funciona exatamente como antes (pedido pelo WhatsApp, PIX manual).
+
+**Como funciona quando ligado:** o cliente (logado) preenche o endereço, o pedido é registrado e a própria tela do checkout mostra
+Pix (QR Code + Copia e Cola) ou cartão (Card Payment Brick do Mercado Pago, com parcelas). O pedido só vira "Pago" depois que o servidor
+consulta o Mercado Pago e o banco confere valor, moeda, pedido e conta recebedora; o estoque baixa uma única vez. O WhatsApp só abre se
+o cliente clicar ("Falar com a AD Imports" ou "Prefiro combinar o pagamento pelo WhatsApp").
+
+**Arquivos:** `netlify/functions/pagar.js`, `pagamento-status.js`, `mp-webhook.js`, `pagamento-config.js`, `netlify/lib/pagamento.js`,
+`js/pagamento.js`, `supabase/pag-01…`, `pag-02…`, `pag-03…`, `.env.example` (nomes das variáveis).
+
+**Ordem para ativar (só depois de testar):**
+1. SQL `pag-01` e `pag-02` no SQL Editor do Supabase. 2. Gere o segredo do servidor e rode o `pag-03` (passo a passo dentro do arquivo).
+3. No Netlify, crie as variáveis do `.env.example` (credenciais de TESTE primeiro; marque as secretas como "Contains secret values").
+4. No Mercado Pago (Suas integrações > Webhooks): URL `https://SEU-SITE/.netlify/functions/mp-webhook`, tópico **Orders**, e copie a assinatura secreta.
+5. Faça um novo deploy (variáveis só valem em deploys novos), teste na prévia com as contas/cartões de teste e só então `PAGAMENTO_ATIVO=true`.

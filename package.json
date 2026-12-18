@@ -1,1 +1,1 @@
-{ "name": "ad-imports", "private": true, "version": "1.0.0", "scripts": { "build": "node scripts/build.js" } }
+{"name":"ad-imports","private":true,"version":"1.0.0","scripts":{"build":"node scripts/build.js"},"dependencies":{"mercadopago":"^3.7.0"}}
