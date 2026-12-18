@@ -12,12 +12,10 @@ function criar(deps = {}) {
       const numero = Number((event.queryStringParameters || {}).pedido);
       if (!Number.isInteger(numero) || numero < 1) return P.json(400, { erro: 'Pedido inválido.' });
       const user = await P.clienteDoToken(c, (event.headers || {}).authorization || (event.headers || {}).Authorization);
-      const H = { apikey: c.sbKey, Authorization: 'Bearer ' + user.jwt };                 // lê com o login do próprio cliente (RLS)
+      // lê pelo servidor com função própria do banco (o cliente não lê a tabela payments; só recebe o necessário)
       const ler = async () => {
-        const o = await fetch(c.sbUrl + '/rest/v1/orders?select=id,status,paid_at&number=eq.' + numero, { headers: H }).then((r) => r.json());
-        if (!Array.isArray(o) || !o[0]) throw new P.ErroPag(404, 'Pedido não encontrado.');
-        const p = await fetch(c.sbUrl + '/rest/v1/payments?select=id,method,status,status_detail,mp_order_id,pix_qr_code,pix_qr_base64,pix_expires_at&order_id=eq.' + o[0].id + '&order=created_at.desc&limit=1', { headers: H }).then((r) => r.json());
-        return { o: o[0], p: Array.isArray(p) ? p[0] : null };
+        const r = await P.rpc(c, 'pay_status', { p_number: numero, p_user: user.id });
+        return { o: { paid_at: r.paid ? true : null, status: r.order_status }, p: r.payment };
       };
       let { o, p } = await ler();
       if (p && ['pending', 'processing'].includes(p.status) && p.mp_order_id) {

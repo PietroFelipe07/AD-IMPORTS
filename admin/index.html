@@ -501,7 +501,7 @@ function viewOrders(){
 async function openOrder(id){
   var o=S.orders.filter(function(x){return x.id===id;})[0];if(!o)return;
   var items;try{items=must(await sb.from('order_items').select('*').eq('order_id',id).order('name',{ascending:true}));}catch(e){toast(e.message,1);return;}
-  var pays=[];try{var pr=await sb.from('payments').select('*').eq('order_id',id).order('created_at',{ascending:false});if(!pr.error)pays=pr.data||[];}catch(e){}   /* sem as tabelas de pagamento (SQL pag-01) a lista fica vazia */
+  var pays=[];try{var pr=await sb.rpc('admin_order_payments',{p_order:id});if(!pr.error)pays=Array.isArray(pr.data)?pr.data:(pr.data?[pr.data]:[]);}catch(e){}   /* sem as tabelas de pagamento (SQL pag-01) a lista fica vazia */
   var PAY_ST={creating:'Iniciando',pending:'Aguardando pagamento',processing:'Em análise',paid:'Pago',failed:'Recusado/falhou',expired:'Expirado',canceled:'Cancelado',refunded:'Estornado',charged_back:'Contestado'};
   var activePay=pays.filter(function(x){return ['creating','pending','processing'].indexOf(x.status)>-1;})[0];
   var a=o.address||{};

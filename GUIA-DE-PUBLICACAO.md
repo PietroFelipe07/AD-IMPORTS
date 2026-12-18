@@ -99,7 +99,7 @@ o cliente clicar ("Falar com a AD Imports" ou "Prefiro combinar o pagamento pelo
 `js/pagamento.js`, `supabase/pag-01…`, `pag-02…`, `pag-03…`, `.env.example` (nomes das variáveis).
 
 **Ordem para ativar (só depois de testar):**
-1. SQL `pag-01` e `pag-02` no SQL Editor do Supabase. 2. Gere o segredo do servidor e rode o `pag-03` (passo a passo dentro do arquivo).
+1. SQL `pag-01-…-rev2` e `pag-02-…-rev2` no SQL Editor do Supabase. 2. Gere o segredo do servidor e rode o `pag-03-…-rev2` (passo a passo dentro do arquivo).
 3. No Netlify, crie as variáveis do `.env.example` (credenciais de TESTE primeiro; marque as secretas como "Contains secret values").
 4. No Mercado Pago (Suas integrações > Webhooks): URL `https://SEU-SITE/.netlify/functions/mp-webhook`, tópico **Orders**, e copie a assinatura secreta.
 5. Faça um novo deploy (variáveis só valem em deploys novos), teste na prévia com as contas/cartões de teste e só então `PAGAMENTO_ATIVO=true`.
