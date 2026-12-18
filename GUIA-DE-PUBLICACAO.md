@@ -82,3 +82,19 @@ Ordem dos SQLs no Supabase: `06` → `07` (ou `07a` se só quiser o perfil) → 
 - O **08** cria só a tabela `favorites` (RLS: cada cliente lê, cria e apaga apenas os próprios) e, se a tabela `reviews` já existir (SQL 06), deixa o cliente **ler** as próprias avaliações. Não altera pedidos, produtos, checkout, pagamento nem estoque.
 - Sem o 08: o botão Favoritar e as abas Favoritos/Minhas Avaliações mostram um aviso claro de que o recurso ainda não foi ativado. O restante do site continua funcionando.
 - Meus Pedidos depende do `06` (política que deixa o cliente ver os próprios pedidos).
+
+---
+
+## Frete (Melhor Envio) — etapa preparatória, DESLIGADA
+
+Nesta etapa o frete **não cobra nada** e **não mostra preço nem prazo**. O cliente vê o campo de CEP, o botão
+"Calcular frete" e o aviso "Frete indisponível no momento. Combine a entrega pelo WhatsApp." A mensagem do pedido no
+WhatsApp ganhou a linha "Entrega: a combinar pelo WhatsApp." O pedido e o estoque funcionam como antes.
+
+Arquivos: `netlify/functions/frete.js` (servidor), `js/frete.js` (visual), `supabase/09-embalagens-frete.sql`
+(NÃO rodar sem revisar), campos de peso/medidas em `admin/index.html`, `.env.example` (só os nomes das variáveis).
+
+Variáveis do Netlify (só quando for ativar; nunca no GitHub): `FRETE_ATIVO`, `FRETE_CEP_ORIGEM`,
+`MELHOR_ENVIO_AMBIENTE`, `MELHOR_ENVIO_CONTATO`, `MELHOR_ENVIO_TOKEN` (secreta).
+Os produtos são enviados ao Melhor Envio um a um (com quantidade); o empacotamento é decidido por ele e só será
+finalizado com peso e medidas reais. Sem peso e as 3 medidas de todos os itens, não há cotação.
