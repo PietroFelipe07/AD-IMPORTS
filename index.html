@@ -731,7 +731,7 @@ window.AD_READY.then(function(){
       var p=byId[it.id];units+=it.qty;
       L.push((i+1)+'. '+p.name+(p.brand?' — '+p.brand:''),'Quantidade: '+it.qty,'Valor unitário: '+brl(p.cents),'Subtotal: '+brl(p.cents*it.qty),'');
     });
-    L.push('*RESUMO:*','','Total de produtos: '+units,'Valor total: '+brl(total()),'',
+    L.push('*RESUMO:*','','Total de produtos: '+units,'Valor total: '+brl(total()),'Entrega: a combinar pelo WhatsApp.','',
       'Gostaria de confirmar meu pedido e receber as informações para pagamento via PIX.','','Obrigado!');
     return L.join('\n');
   }
