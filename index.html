@@ -291,6 +291,7 @@ button.cta:disabled::before{display:none}
 .contact small{display:block;margin-top:54px;color:#8c8c8c;letter-spacing:.14em;font-size:.72rem}
 </style>
 <script src="/config.js"></script>
+<script src="/js/auth.js"></script>
 <script src="/js/conta-menu.js" defer></script>
 </head>
 <body>
@@ -671,6 +672,26 @@ window.AD_READY.then(function(){
     if(liveMode()&&!hasSession()){toast('Entre na sua conta para finalizar a compra.');setTimeout(goLogin,900);return;}
     clearErrors();$('ck-alert').classList.remove('on');$('ck-after').classList.remove('on');$('ck-after').textContent='';
     renderSummary();hide(drawer,false);show(checkout,'#f-name');checkout.scrollTop=0;
+    if(liveMode())prefill();
+  }
+  /* Preenche nome, telefone e endereço com os dados salvos em Minha Conta (só campos ainda vazios; o cliente pode editar). Falha aqui nunca bloqueia o pedido. */
+  var prefilled=false;
+  function prefill(){
+    if(prefilled)return;
+    var C=window.AD_CONFIG||{},base=String(C.supabaseUrl||'').replace(/\/+$/,'');
+    authToken().then(function(tok){
+      if(!tok)return null;
+      return fetch(base+'/rest/v1/profiles?select=full_name,phone,address&limit=1',{headers:{apikey:C.supabaseKey,Authorization:'Bearer '+tok}}).then(function(r){return r.ok?r.json():null;});
+    }).then(function(rows){
+      if(!rows||!rows.length)return;prefilled=true;
+      var p=rows[0],ad=p.address||{};
+      function put(id,v){var el=$(id);if(el&&v&&!el.value.trim())el.value=String(v);}
+      put('f-name',p.full_name);
+      if(p.phone&&!$('f-phone').value.trim()){$('f-phone').value=p.phone;$('f-phone').dispatchEvent(new Event('input'));}
+      if(ad.cep&&!$('f-cep').value.trim()){var d=digits(ad.cep);$('f-cep').value=d.length===8?d.slice(0,5)+'-'+d.slice(5):d;}
+      put('f-street',ad.street);put('f-number',ad.number);put('f-district',ad.district);put('f-city',ad.city);put('f-comp',ad.complement);
+      if(ad.state&&!$('f-state').value&&UFS.indexOf(ad.state)>-1)$('f-state').value=ad.state;
+    }).catch(function(){});
   }
   $('dr-go').addEventListener('click',openCheckout);
   $('ck-back').addEventListener('click',function(){hide(checkout,false);openDrawer();});
@@ -730,7 +751,7 @@ window.AD_READY.then(function(){
       var p=byId[it.id];units+=it.qty;
       L.push((i+1)+'. '+p.name+(p.brand?' — '+p.brand:''),'Quantidade: '+it.qty,'Valor unitário: '+brl(p.cents),'Subtotal: '+brl(p.cents*it.qty),'');
     });
-    L.push('*RESUMO:*','','Total de produtos: '+units,'Valor total: '+brl(total()),'',
+    L.push('*RESUMO:*','','Total de produtos: '+units,'Valor total: '+brl(total()),'Entrega: a combinar pelo WhatsApp.','',
       'Gostaria de confirmar meu pedido e receber as informações para pagamento via PIX.','','Obrigado!');
     return L.join('\n');
   }
@@ -739,16 +760,15 @@ window.AD_READY.then(function(){
   /* Registro do pedido no painel (Supabase). Falha aqui nunca impede o envio pelo WhatsApp. */
   /* Se o cliente estiver logado, o pedido fica ligado à conta dele (necessário para poder avaliar depois da compra). */
   function authToken(){
+    /* usa o cliente único (js/auth.js): ele aguarda a sessão guardada e renova o token se precisar, sem disputar com outros clientes */
     return new Promise(function(res){
       var raw=null;try{raw=localStorage.getItem('ad-cliente-auth');}catch(e){}
       if(!raw)return res(null);
       var s=null;try{s=JSON.parse(raw);}catch(e){return res(null);}
       if(s&&s.access_token&&s.expires_at&&s.expires_at>Date.now()/1000+30)return res(s.access_token);
-      var C=window.AD_CONFIG||{},t=setTimeout(function(){res(null);},4000),sc=document.createElement('script');
-      sc.src='/vendor/supabase.js';sc.onerror=function(){res(null);};
-      sc.onload=function(){try{var c=window.supabase.createClient(C.supabaseUrl,C.supabaseKey,{auth:{storageKey:'ad-cliente-auth',persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
-        c.auth.getSession().then(function(r){clearTimeout(t);res(r.data&&r.data.session?r.data.session.access_token:null);},function(){res(null);});}catch(e){res(null);}};
-      document.head.appendChild(sc);
+      var t=setTimeout(function(){res(null);},8000);
+      if(!window.ADAuth)return res(null);
+      ADAuth.session().then(function(se){clearTimeout(t);res(se?se.access_token:null);},function(){clearTimeout(t);res(null);});
     });
   }
   /* Modo loja (banco configurado): o pedido TEM de ser registrado na conta antes de abrir o WhatsApp. */
