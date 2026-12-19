@@ -291,6 +291,7 @@ button.cta:disabled::before{display:none}
 .contact small{display:block;margin-top:54px;color:#8c8c8c;letter-spacing:.14em;font-size:.72rem}
 </style>
 <script src="/config.js"></script>
+<script src="/js/auth.js"></script>
 <script src="/js/conta-menu.js" defer></script>
 </head>
 <body>
@@ -739,16 +740,15 @@ window.AD_READY.then(function(){
   /* Registro do pedido no painel (Supabase). Falha aqui nunca impede o envio pelo WhatsApp. */
   /* Se o cliente estiver logado, o pedido fica ligado à conta dele (necessário para poder avaliar depois da compra). */
   function authToken(){
+    /* usa o cliente único (js/auth.js): ele aguarda a sessão guardada e renova o token se precisar, sem disputar com outros clientes */
     return new Promise(function(res){
       var raw=null;try{raw=localStorage.getItem('ad-cliente-auth');}catch(e){}
       if(!raw)return res(null);
       var s=null;try{s=JSON.parse(raw);}catch(e){return res(null);}
       if(s&&s.access_token&&s.expires_at&&s.expires_at>Date.now()/1000+30)return res(s.access_token);
-      var C=window.AD_CONFIG||{},t=setTimeout(function(){res(null);},4000),sc=document.createElement('script');
-      sc.src='/vendor/supabase.js';sc.onerror=function(){res(null);};
-      sc.onload=function(){try{var c=window.supabase.createClient(C.supabaseUrl,C.supabaseKey,{auth:{storageKey:'ad-cliente-auth',persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
-        c.auth.getSession().then(function(r){clearTimeout(t);res(r.data&&r.data.session?r.data.session.access_token:null);},function(){res(null);});}catch(e){res(null);}};
-      document.head.appendChild(sc);
+      var t=setTimeout(function(){res(null);},8000);
+      if(!window.ADAuth)return res(null);
+      ADAuth.session().then(function(se){clearTimeout(t);res(se?se.access_token:null);},function(){clearTimeout(t);res(null);});
     });
   }
   /* Modo loja (banco configurado): o pedido TEM de ser registrado na conta antes de abrir o WhatsApp. */

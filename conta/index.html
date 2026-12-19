@@ -131,6 +131,7 @@ svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-widt
 </main>
 
 <script src="/config.js"></script>
+<script src="/js/auth.js"></script>
 <script src="/vendor/supabase.js"></script>
 <script>
 (function(){
@@ -259,7 +260,7 @@ $('b-g').addEventListener('click',async function(){
   catch(err){msg(pt(err));setBusy($('b-g'),false);}
 });
 $('b-cont').onclick=goNext;
-$('b-out').onclick=async function(){await sb.auth.signOut();show('in');};
+$('b-out').onclick=async function(){await sb.auth.signOut({scope:'local'});show('in');};
 
 /* ---------- início ---------- */
 function boot(){
@@ -267,7 +268,7 @@ function boot(){
     msg('O sistema de contas ainda não está configurado nesta loja.','info');
     Array.prototype.forEach.call(document.querySelectorAll('button.cta,button.g'),function(b){b.disabled=true;});return;}
   /* chave de sessão própria dos clientes: nunca se mistura com a do painel /admin */
-  sb=window.supabase.createClient(C.supabaseUrl,C.supabaseKey,{auth:{storageKey:'ad-cliente-auth',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  sb=window.ADAuth.get(true);   /* cliente único e compartilhado (js/auth.js); lê o retorno do Google/recuperação na URL */
   var isRec=new URLSearchParams(location.search).get('modo')==='nova-senha'||/type=recovery/.test(location.hash);
   sb.auth.onAuthStateChange(function(ev){if(ev==='PASSWORD_RECOVERY'){recovery=true;show('nw');}});
   if(/error_description=/.test(location.hash+location.search)){

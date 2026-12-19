@@ -205,6 +205,7 @@ details a{color:var(--gold-hi);text-decoration:underline}
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="/config.js"></script>
+<script src="/js/auth.js"></script>
 <script src="/js/conta-menu.js" defer></script>
 <script src="/vendor/supabase.js"></script>
 <script>
@@ -491,7 +492,7 @@ async function boot(){
   $('burger').addEventListener('click',function(){var o=$('menu').classList.toggle('open');$('burger').setAttribute('aria-expanded',String(o));});
   badge();window.addEventListener('storage',function(e){if(e.key===CART_KEY)badge();});window.addEventListener('pageshow',badge);
   var hasDb=C.supabaseUrl&&C.supabaseKey&&window.supabase;
-  if(hasDb)sb=window.supabase.createClient(C.supabaseUrl,C.supabaseKey,{auth:{storageKey:'ad-cliente-auth',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+  if(hasDb)sb=window.ADAuth.get(false);
   var id=new URLSearchParams(location.search).get('id');
   try{
     if(sb){var r=await sb.from('catalog').select('*').order('sort_order',{ascending:true}).order('created_at',{ascending:true});if(r.error)throw r.error;ALL=r.data||[];}

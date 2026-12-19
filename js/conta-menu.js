@@ -58,17 +58,14 @@ function close(now){
   if(!panel)return;var p=panel;panel=null;if(openBtn){openBtn.setAttribute('aria-expanded','false');}openBtn=null;
   if(now){p.remove();return;}p.classList.remove('on');setTimeout(function(){p.remove();},220);
 }
-function loadLib(){
-  if(lib)return lib;
-  lib=new Promise(function(res,rej){
-    if(window.supabase)return res(window.supabase);
-    var s=document.createElement('script');s.src=BASE+'vendor/supabase.js';s.onload=function(){res(window.supabase);};s.onerror=function(){rej();};document.head.appendChild(s);});
-  return lib;
-}
-function client(){var C=window.AD_CONFIG||{};return loadLib().then(function(L){return L.createClient(C.supabaseUrl,C.supabaseKey,{auth:{storageKey:KEY,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});});}
-/* confere com o Supabase se a sessão guardada ainda vale; se não vale, volta ao estado de visitante */
+/* usa o cliente único (js/auth.js). Nada aqui apaga a sessão guardada: quem a encerra é o botão "Sair" ou o próprio Supabase
+   (por exemplo, quando o token de renovação deixa de valer) — e isso chega pelo evento SIGNED_OUT abaixo. */
+function client(){return window.ADAuth?ADAuth.client():Promise.reject(new Error('auth'));}
 function verify(){var C=window.AD_CONFIG||{};if(!C.supabaseUrl||!C.supabaseKey||!stored())return;
-  client().then(function(c){return c.auth.getSession();}).then(function(r){if(!r.data.session){try{localStorage.removeItem(KEY);}catch(e){}refresh();}},function(){});}
+  client().then(function(c){
+    c.auth.onAuthStateChange(function(ev){if(ev==='SIGNED_OUT')refresh();else if(ev==='SIGNED_IN'||ev==='TOKEN_REFRESHED')refresh();});
+    return c.auth.getSession();   /* só garante que a sessão guardada seja recuperada/renovada; não remove nada */
+  }).then(function(){refresh();},function(){});}
 function signOut(){
   var C=window.AD_CONFIG||{},done=function(){try{localStorage.removeItem(KEY);localStorage.removeItem(NAME);}catch(e){}close();refresh();if(/\/minha-conta\//.test(location.pathname))location.href=BASE;};
   if(!C.supabaseUrl||!C.supabaseKey){done();return;}
@@ -97,6 +94,7 @@ function init(){
   window.addEventListener('storage',function(e){if(!e.key||e.key===KEY||e.key===NAME)refresh();});   /* login/logout em outra aba */
   window.addEventListener('pageshow',refresh);window.addEventListener('focus',refresh);
   refresh();
+  verify();   /* ao abrir qualquer página: recupera a sessão guardada e deixa o cliente único renovando o token sozinho */
 }
 window.adAcctRefresh=refresh;
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
