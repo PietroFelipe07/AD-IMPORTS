@@ -21,7 +21,7 @@ function config(env = process.env) {
     webhookSecret: s(prod ? 'MP_WEBHOOK_SECRET_PROD' : 'MP_WEBHOOK_SECRET_TEST'),
     mpUserId: s('MP_USER_ID'),                         // conta recebedora (obrigatória em produção)
     dbSecret: s('PAGAMENTO_DB_SEGREDO'),
-    sbUrl: s('SUPABASE_URL').replace(/\/+$/, ''),
+    sbUrl: (s('SUPABASE_URL') || 'https://vzawwpivqpnmsrqplzjo.supabase.co').replace(/\/+$/, ''),   // mesmo padrão público do build
     sbKey: s('SUPABASE_PUBLISHABLE_KEY'),
     pixValidade: /^PT(\d+H)?(\d+M)?$/.test(s('PIX_VALIDADE')) && s('PIX_VALIDADE') !== 'PT' ? s('PIX_VALIDADE') : 'PT1H',
   };
@@ -32,7 +32,7 @@ function config(env = process.env) {
   if (!c.publicKey) c.faltando.push(prod ? 'MP_PUBLIC_KEY_PROD' : 'MP_PUBLIC_KEY_TEST');
   if (!c.webhookSecret) c.faltando.push(prod ? 'MP_WEBHOOK_SECRET_PROD' : 'MP_WEBHOOK_SECRET_TEST');
   if (c.dbSecret.length < 32) c.faltando.push(c.dbSecret ? 'PAGAMENTO_DB_SEGREDO (menor que 32 caracteres)' : 'PAGAMENTO_DB_SEGREDO');
-  if (!c.sbUrl) c.faltando.push('SUPABASE_URL');
+  
   if (!c.sbKey) c.faltando.push('SUPABASE_PUBLISHABLE_KEY');
   if (prod && !c.mpUserId) c.faltando.push('MP_USER_ID');
   c.pronto = !!(c.ativo && c.accessToken && c.publicKey && c.webhookSecret && c.dbSecret.length >= 32 && c.sbUrl && c.sbKey && (!prod || c.mpUserId));
