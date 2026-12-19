@@ -6,8 +6,9 @@ exports.handler = async (event) => {
   const c = P.config();
   if (!c.pronto) {
     // Fora de produção (prévias/testes) mostra os NOMES das variáveis que o servidor não enxerga, para facilitar o acerto. Nunca valores.
-    const dev = process.env.CONTEXT && process.env.CONTEXT !== 'production';
-    return P.json(200, dev ? { ativo: false, faltando: c.faltando, contexto: process.env.CONTEXT } : { ativo: false });
+    const host = String((event.headers && (event.headers['x-forwarded-host'] || event.headers.host)) || '');
+    const dev = /^deploy-preview-\d+--/.test(host);   // só em endereços de prévia (nunca no site de produção)
+    return P.json(200, dev ? { ativo: false, faltando: c.faltando, pagamento_ativo_visivel: process.env.PAGAMENTO_ATIVO !== undefined } : { ativo: false });
   }
   return P.json(200, { ativo: true, ambiente: c.ambiente, publicKey: c.publicKey });
 };
