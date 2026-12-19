@@ -65,6 +65,7 @@ h1{font-size:clamp(1.8rem,4vw,2.5rem)}
 <header class="top"><div class="bar"><a class="logo" href="/"><img src="/img/mark.webp" alt=""><span>AD <b>IMPORTS</b></span></a><nav><a href="/">Loja</a><a href="/?carrinho=1">Carrinho</a><a class="acct" href="/minha-conta/" aria-label="Minha conta"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></a></nav></div></header>
 <main id="app"><div class="state" id="load">Carregando sua conta…</div></main>
 <script src="/config.js"></script>
+<script src="/js/auth.js"></script>
 <script src="/js/conta-menu.js" defer></script>
 <script src="/vendor/supabase.js"></script>
 <script>
@@ -145,7 +146,7 @@ async function load(){
     $('p-save').disabled=false;
     if(r.error){console.error('profiles upsert',r.error);say(msg,explain(r.error),false);}else{cacheName(name);say(msg,'Dados salvos.',true);}
   });
-  $('p-out').addEventListener('click',async function(){await sb.auth.signOut();location.replace('/');});
+  $('p-out').addEventListener('click',async function(){await sb.auth.signOut({scope:'local'});location.replace('/');});
   $('p-pass').addEventListener('click',async function(){
     var r=await sb.auth.resetPasswordForEmail(user.email,{redirectTo:location.origin+'/conta/?modo=nova-senha'});
     say(msg,r.error?'Não foi possível enviar o e-mail agora.':'Enviamos um link para criar uma nova senha no seu e-mail.',!r.error);});
@@ -200,7 +201,7 @@ async function orders(box){
 }
 (function(){
   if(!C.supabaseUrl||!C.supabaseKey||!window.supabase){state(h('span',{},['Área de clientes indisponível nesta versão de demonstração. ',h('a',{href:'/',style:'color:var(--gold-hi);text-decoration:underline',text:'Voltar à loja'})]));return;}
-  sb=window.supabase.createClient(C.supabaseUrl,C.supabaseKey,{auth:{storageKey:'ad-cliente-auth',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+  sb=window.ADAuth.get(false);
   load().catch(function(){state('Não foi possível carregar sua conta agora. Tente novamente.');});
 })();
 })();
