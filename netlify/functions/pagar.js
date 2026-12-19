@@ -35,6 +35,7 @@ function criar(deps = {}) {
       if (b.action === 'existing' && b.mp_order_id) {
         const r0 = await P.reconciliar(c, b.mp_order_id, null, api).catch(() => null);
         if (r0 && r0.status === 'paid') return P.json(200, { status: 'paid', pedido: numero });
+        if (r0 && r0.status === 'test_approved') return P.json(200, { status: 'test_approved', pedido: numero, teste: true });
         if (r0 && ['expired', 'failed', 'canceled'].includes(r0.status)) b = await P.rpc(c, 'pay_begin', { p_number: numero, p_user: user.id, p_method: metodo });
       }
 
@@ -43,7 +44,7 @@ function criar(deps = {}) {
       if (b.action === 'existing') {
         // já existe uma cobrança ativa: nunca cria outra por cima
         if (b.method === metodo) {
-          return P.json(200, resposta(b, numero));
+          return P.json(200, Object.assign(resposta(b, numero), c.ambiente === 'test' ? { teste: true } : {}));
         }
         if (b.method === 'pix' && metodo === 'card') {                 // cliente trocou Pix por cartão: cancela o Pix aberto
           try {
@@ -75,7 +76,7 @@ function criar(deps = {}) {
       const body = {
         type: 'online', processing_mode: 'automatic', total_amount: total, external_reference: ped.order_id,
         description: 'Pedido AD Imports nº ' + numero,
-        payer: Object.assign({ email: user.email }, metodo === 'card' && cartao.identification ? { identification: { type: 'CPF', number: cartao.identification.number } } : {}),
+        payer: Object.assign({ email: user.email }, c.ambiente === 'test' && metodo === 'pix' ? { first_name: 'APRO' } : {}, metodo === 'card' && cartao.identification ? { identification: { type: 'CPF', number: cartao.identification.number } } : {}),
         items: ped.items.map((i) => ({ title: String(i.name).slice(0, 150), unit_price: P.fromCents(i.unit_cents), quantity: i.qty })),
         transactions: { payments: [pagamento] },
       };
@@ -105,12 +106,27 @@ function criar(deps = {}) {
         p_installments: metodo === 'card' ? cartao.installments : null, p_brand: metodo === 'card' ? cartao.payment_method_id : null,
         p_last4: (p0.card && (p0.card.last_four_digits || p0.card.last_4_digits)) || null,
       });
+      // Pix: o valor embutido no código que o Mercado Pago devolveu precisa ser o do pedido. Em produção, se não bater, NÃO mostramos o código.
+      let valorCodigo = null;
+      if (metodo === 'pix' && pmr.qr_code) {
+        valorCodigo = P.valorDoCodigoPix(pmr.qr_code);
+        if (c.ambiente !== 'test' && valorCodigo !== null && valorCodigo !== b.amount_cents) {
+          await P.rpc(c, 'pay_close', { p_payment: b.payment_id, p_status: 'failed', p_detail: 'valor_do_codigo_diferente' });
+          try { await api.cancel({ id: String(o.id) }); } catch (e) { /* melhor esforço */ }
+          console.error('pagar: valor do código Pix difere do pedido', numero);
+          return P.json(502, { erro: 'Não foi possível gerar um Pix confiável agora. Tente de novo ou combine pelo WhatsApp.' });
+        }
+      }
       const rec = await P.reconciliar(c, String(o.id), null, api).catch(() => null);   // cartão aprovado na hora vira "pago" aqui, após consulta ao MP
       const final = rec && rec.status ? rec.status : st;
+      if (final === 'test_approved') return P.json(200, { status: 'test_approved', pedido: numero, teste: true });
       if (final === 'paid') return P.json(200, { status: 'paid', pedido: numero });
       if (final === 'failed' || final === 'expired' || final === 'canceled')
         return P.json(200, { status: 'failed', pedido: numero, mensagem: P.motivoRecusa(o.status_detail) });
-      return P.json(200, resposta({ method: metodo, status: final, payment_id: b.payment_id, pix_qr_code: pmr.qr_code, pix_qr_base64: pmr.qr_code_base64, pix_expires_at: exp }, numero));
+      const out = resposta({ method: metodo, status: final, payment_id: b.payment_id, pix_qr_code: pmr.qr_code, pix_qr_base64: pmr.qr_code_base64, pix_expires_at: exp }, numero);
+      if (out.pix) { out.pix.valor_pedido_centavos = b.amount_cents; out.pix.valor_no_codigo_centavos = valorCodigo; }
+      if (c.ambiente === 'test') out.teste = true;
+      return P.json(200, out);
     } catch (e) {
       if (!(e instanceof P.ErroPag)) console.error('pagar: erro inesperado', e && e.name);
       return P.erro(e);

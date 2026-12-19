@@ -114,6 +114,15 @@ async function reconciliar(c, mpOrderId, eventKey, api) {
   if (!st) return { result: 'ignored', status: null };
   const p0 = o.transactions && o.transactions.payments && o.transactions.payments[0] || {};
   const amount = toCents(o.total_amount);
+  // AMBIENTE DE TESTE: o Mercado Pago aprova sozinho a order de teste (pagador APRO). Isso NUNCA marca o pedido real como pago
+  // nem baixa estoque: o pagamento de teste é encerrado como "cancelado/teste_aprovado_sem_baixa" e o pedido segue aguardando.
+  if (c.ambiente === 'test' && st === 'paid') {
+    await rpc(c, 'pay_apply_result', {
+      p_event_key: eventKey || null, p_mp_order: String(o.id || mpOrderId), p_order: ref, p_status: 'canceled', p_detail: 'teste_aprovado_sem_baixa',
+      p_amount_cents: amount, p_paid_cents: 0, p_currency: String(o.currency || 'BRL').toUpperCase(), p_mp_payment: p0.id ? String(p0.id) : null,
+    });
+    return { result: 'test_approved', status: 'test_approved' };
+  }
   const paid = toCents(o.total_paid_amount != null ? o.total_paid_amount : p0.paid_amount);
   const r = await rpc(c, 'pay_apply_result', {
     p_event_key: eventKey || null, p_mp_order: String(o.id || mpOrderId), p_order: ref, p_status: st, p_detail: String(o.status_detail || ''),
@@ -123,6 +132,21 @@ async function reconciliar(c, mpOrderId, eventKey, api) {
     for (const id of r.cancel_mp_orders) { try { await (api || sdk(c)).cancel({ id: String(id) }); } catch (e) { console.error('cancelar cobrança irmã falhou'); } }
   }
   return { ...r, status: st };
+}
+
+/* Lê o valor (tag 54) do código Pix copia-e-cola (padrão EMV) em centavos; null se não houver valor ou o código for ilegível.
+   Serve só para CONFERIR o que o Mercado Pago devolveu; nunca para gerar código. */
+function valorDoCodigoPix(code) {
+  const s = String(code || '');
+  let i = 0;
+  while (i + 4 <= s.length) {
+    const tag = s.slice(i, i + 2), len = Number(s.slice(i + 2, i + 4));
+    if (!/^\d\d$/.test(tag) || !Number.isInteger(len) || i + 4 + len > s.length) return null;
+    const val = s.slice(i + 4, i + 4 + len);
+    if (tag === '54') return /^\d+(\.\d{1,2})?$/.test(val) ? toCents(val) : null;
+    i += 4 + len;
+  }
+  return null;
 }
 
 /* mensagem amigável para o cliente (nunca devolve texto bruto do Mercado Pago) */
@@ -138,4 +162,4 @@ function motivoRecusa(detail) {
 const json = (status, body) => ({ statusCode: status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, body: JSON.stringify(body) });
 const erro = (e) => e instanceof ErroPag ? json(e.status, { erro: e.message, ...e.extra }) : json(500, { erro: 'Erro interno. Tente novamente.' });
 
-module.exports = { UUID, ErroPag, config, rpc, clienteDoToken, sdk, tipoDoCartao, toCents, fromCents, statusInterno, reconciliar, motivoRecusa, json, erro };
+module.exports = { valorDoCodigoPix, UUID, ErroPag, config, rpc, clienteDoToken, sdk, tipoDoCartao, toCents, fromCents, statusInterno, reconciliar, motivoRecusa, json, erro };

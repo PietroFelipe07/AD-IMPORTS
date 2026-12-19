@@ -25,6 +25,7 @@ var css='.adp{max-width:560px;margin:0 auto;color:#fff;font:inherit}'
 +'.adp-code{width:100%;min-height:84px;box-sizing:border-box;background:#0b0a08;border:1px solid rgba(255,255,255,.28);border-radius:10px;color:#fff;padding:10px;font:12px/1.4 monospace;resize:none}'
 +'.adp-msg{margin:12px 0 0;font-size:.92rem;line-height:1.45}.adp-msg.bad{color:#f6a698}.adp-msg.ok{color:#9fe0a6}.adp-msg.wait{color:#F1D27A}'
 +'.adp-ok{text-align:center;padding:10px 0}.adp-ok .tick{font-size:2.4rem;color:#9fe0a6}.adp-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}'
++'.adp-test{border:2px solid #F1D27A;background:rgba(241,210,122,.12);color:#F1D27A;border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:.9rem;line-height:1.45}.adp-test b{display:block;letter-spacing:.06em;margin-bottom:4px}'
 +'.adp-note{font-size:.82rem;color:#B9B9B9;margin:10px 0 0;line-height:1.45}';
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
@@ -42,7 +43,9 @@ function loadSDK(){
 function open(o){
   var host=o.host,tok=null,poll=null,brick=null,mp=null,done=false,busy=false;
   host.textContent='';host.hidden=false;
+  var teste=!!(cfg&&cfg.ambiente==='test');
   var box=h('div',{class:'adp'});host.appendChild(box);
+  if(teste)box.appendChild(h('div',{class:'adp-test',role:'note'},[h('b',{text:'AMBIENTE DE TESTE · NENHUMA COBRANÇA REAL'}),'O Pix e o cartão desta tela são uma simulação do Mercado Pago. O código Pix de teste NÃO pode ser pago pelo aplicativo do banco: ele é aprovado automaticamente pelo Mercado Pago em instantes. O pedido real não é marcado como pago e o estoque não é alterado.']));
   var msg=h('p',{class:'adp-msg',role:'status','aria-live':'polite'});
   function say(t,c){msg.textContent=t||'';msg.className='adp-msg '+(c||'');}
   function stop(){if(poll){clearInterval(poll);poll=null;}try{if(brick&&brick.unmount)brick.unmount();}catch(e){}brick=null;}
@@ -62,12 +65,19 @@ function open(o){
       h('div',{class:'adp-row'},[h('a',{class:'adp-btn',href:o.waPaid,target:'_blank',rel:'noopener',text:'FALAR COM A AD IMPORTS',style:'display:inline-flex;align-items:center;text-decoration:none'}),
         h('button',{class:'adp-btn ghost',type:'button',text:'FECHAR',onclick:function(){host.hidden=true;if(o.onClose)o.onClose();}})])]));
   }
+  function testeAprovado(){
+    if(done)return;done=true;stop();box.textContent='';
+    box.appendChild(h('div',{class:'adp-ok'},[h('div',{class:'tick','aria-hidden':'true',text:'✓'}),h('h3',{text:'PAGAMENTO DE TESTE APROVADO'}),
+      h('p',{class:'adp-sub',text:'O Mercado Pago aprovou esta order de teste (resposta verificada pelo servidor). Nada foi cobrado, o pedido nº '+o.numero+' continua aguardando pagamento e o estoque não foi alterado.'}),
+      h('div',{class:'adp-row'},[h('button',{class:'adp-btn ghost',type:'button',text:'FECHAR',onclick:function(){host.hidden=true;if(o.onClose)o.onClose();}})])]));
+  }
   function startPoll(){
     if(poll||done)return;var t0=Date.now();
     poll=setInterval(function(){
       if(done||Date.now()-t0>35*60*1000){stop();return;}
       o.getToken().then(function(t){return get('pagamento-status?pedido='+o.numero,t);}).then(function(r){
         if(done)return;
+        if(r.status==='test_approved')return testeAprovado();
         if(r.pago||r.status==='paid')return success();
         if(r.status==='failed'||r.status==='expired'||r.status==='canceled'){stop();say(r.status==='expired'?'O Pix expirou. Gere um novo para pagar.':(r.mensagem||'Pagamento não concluído. Tente novamente.'),'bad');resetPix();}
       });
@@ -86,9 +96,12 @@ function open(o){
     if(p.copia_e_cola){
       var ta=h('textarea',{class:'adp-code',readonly:'readonly','aria-label':'Pix Copia e Cola'});ta.value=p.copia_e_cola;pixOut.appendChild(ta);
       pixOut.appendChild(h('div',{class:'adp-row'},[h('button',{class:'adp-btn',type:'button',text:'COPIAR CÓDIGO',onclick:function(){
-        function ok(){say('Código copiado. Cole no app do seu banco (Pix Copia e Cola).','ok');}
-        if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(p.copia_e_cola).then(ok,function(){ta.select();});else{ta.select();try{document.execCommand('copy');ok();}catch(e){}}}})]));
+        function ok(){say(teste?'Código copiado. Em teste ele NÃO funciona no app do banco; aguarde a aprovação automática.':'Código copiado. Cole no app do seu banco (Pix Copia e Cola).','ok');}
+        function manual(){ta.focus();ta.select();say('Não foi possível copiar automaticamente. O código está selecionado: copie com Ctrl+C (ou segure e toque em Copiar).','wait');}
+        if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(p.copia_e_cola).then(ok,manual);else{ta.focus();ta.select();var c=false;try{c=document.execCommand('copy');}catch(e){}c?ok():manual();}}})]));
     }
+    pixOut.appendChild(h('p',{class:'adp-note',text:'Valor do pedido: '+brl(o.totalCents)+'.'}));
+    if(teste&&p.valor_no_codigo_centavos!=null&&p.valor_no_codigo_centavos!==o.totalCents)pixOut.appendChild(h('p',{class:'adp-note',text:'Atenção (teste): o código de teste devolvido pelo Mercado Pago embute '+brl(p.valor_no_codigo_centavos)+', diferente do pedido. Isso só acontece no ambiente de teste, onde o Pix é simulado.'}));
     var ate=p.expira_em?new Date(p.expira_em):null;
     say('Aguardando o pagamento…'+(ate&&!isNaN(ate)?' Válido até '+ate.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'.':''),'wait');
     startPoll();
@@ -97,6 +110,7 @@ function open(o){
     if(busy)return;busy=true;pixBtn.disabled=true;say('Gerando o Pix…','wait');
     o.getToken().then(function(t){tok=t;return post('pagar',t,{pedido:o.numero,metodo:'pix'});}).then(function(r){
       busy=false;
+      if(r.status==='test_approved')return testeAprovado();
       if(r.status==='paid')return success();
       if(r.pix&&(r.pix.copia_e_cola||r.pix.qr_base64))return mostrarPix(r.pix);
       pixBtn.disabled=false;say(r.erro||'Não foi possível gerar o Pix agora. Tente de novo ou combine pelo WhatsApp.','bad');
@@ -125,6 +139,7 @@ function open(o){
               var idn=f.payer&&f.payer.identification;
               o.getToken().then(function(t){return post('pagar',t,{pedido:o.numero,metodo:'cartao',cartao:{token:f.token,payment_method_id:f.payment_method_id,installments:Number(f.installments)||1,
                 identification:idn&&idn.type==='CPF'?{type:'CPF',number:String(idn.number||'').replace(/\D/g,'')}:undefined}});}).then(function(r){
+                if(r.status==='test_approved'){res();return testeAprovado();}
                 if(r.status==='paid'){res();return success();}
                 if(r.status==='pending'||r.status==='processing'){res();say('Pagamento em análise. Avisamos aqui assim que for confirmado.','wait');return startPoll();}
                 say(r.mensagem||r.erro||'Pagamento não aprovado. Tente outro cartão ou use o Pix.','bad');rej();

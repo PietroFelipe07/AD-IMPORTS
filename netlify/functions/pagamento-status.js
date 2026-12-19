@@ -22,9 +22,10 @@ function criar(deps = {}) {
         await P.reconciliar(c, p.mp_order_id, null, deps.api).catch(() => null);
         ({ o, p } = await ler());
       }
+      const testeOk = !!(p && p.status === 'canceled' && p.status_detail === 'teste_aprovado_sem_baixa');
       return P.json(200, {
-        pedido: numero, pago: !!o.paid_at, pedido_status: o.status,
-        status: p ? p.status : 'sem_pagamento', metodo: p ? (p.method === 'pix' ? 'pix' : 'cartao') : null,
+        pedido: numero, pago: !!o.paid_at, pedido_status: o.status, teste: c.ambiente === 'test',
+        status: testeOk ? 'test_approved' : p ? p.status : 'sem_pagamento', metodo: p ? (p.method === 'pix' ? 'pix' : 'cartao') : null,
         mensagem: p && p.status === 'failed' ? P.motivoRecusa(p.status_detail) : null,
         pix: p && p.method === 'pix' && ['pending', 'processing'].includes(p.status) ? { copia_e_cola: p.pix_qr_code, qr_base64: p.pix_qr_base64, expira_em: p.pix_expires_at } : null,
       });
