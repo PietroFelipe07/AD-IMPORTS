@@ -672,6 +672,26 @@ window.AD_READY.then(function(){
     if(liveMode()&&!hasSession()){toast('Entre na sua conta para finalizar a compra.');setTimeout(goLogin,900);return;}
     clearErrors();$('ck-alert').classList.remove('on');$('ck-after').classList.remove('on');$('ck-after').textContent='';
     renderSummary();hide(drawer,false);show(checkout,'#f-name');checkout.scrollTop=0;
+    if(liveMode())prefill();
+  }
+  /* Preenche nome, telefone e endereço com os dados salvos em Minha Conta (só campos ainda vazios; o cliente pode editar). Falha aqui nunca bloqueia o pedido. */
+  var prefilled=false;
+  function prefill(){
+    if(prefilled)return;
+    var C=window.AD_CONFIG||{},base=String(C.supabaseUrl||'').replace(/\/+$/,'');
+    authToken().then(function(tok){
+      if(!tok)return null;
+      return fetch(base+'/rest/v1/profiles?select=full_name,phone,address&limit=1',{headers:{apikey:C.supabaseKey,Authorization:'Bearer '+tok}}).then(function(r){return r.ok?r.json():null;});
+    }).then(function(rows){
+      if(!rows||!rows.length)return;prefilled=true;
+      var p=rows[0],ad=p.address||{};
+      function put(id,v){var el=$(id);if(el&&v&&!el.value.trim())el.value=String(v);}
+      put('f-name',p.full_name);
+      if(p.phone&&!$('f-phone').value.trim()){$('f-phone').value=p.phone;$('f-phone').dispatchEvent(new Event('input'));}
+      if(ad.cep&&!$('f-cep').value.trim()){var d=digits(ad.cep);$('f-cep').value=d.length===8?d.slice(0,5)+'-'+d.slice(5):d;}
+      put('f-street',ad.street);put('f-number',ad.number);put('f-district',ad.district);put('f-city',ad.city);put('f-comp',ad.complement);
+      if(ad.state&&!$('f-state').value&&UFS.indexOf(ad.state)>-1)$('f-state').value=ad.state;
+    }).catch(function(){});
   }
   $('dr-go').addEventListener('click',openCheckout);
   $('ck-back').addEventListener('click',function(){hide(checkout,false);openDrawer();});
