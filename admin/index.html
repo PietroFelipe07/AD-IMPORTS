@@ -501,6 +501,9 @@ function viewOrders(){
 async function openOrder(id){
   var o=S.orders.filter(function(x){return x.id===id;})[0];if(!o)return;
   var items;try{items=must(await sb.from('order_items').select('*').eq('order_id',id).order('name',{ascending:true}));}catch(e){toast(e.message,1);return;}
+  var pays=[];try{var pr=await sb.rpc('admin_order_payments',{p_order:id});if(!pr.error)pays=Array.isArray(pr.data)?pr.data:(pr.data?[pr.data]:[]);}catch(e){}   /* sem as tabelas de pagamento (SQL pag-01) a lista fica vazia */
+  var PAY_ST={creating:'Iniciando',pending:'Aguardando pagamento',processing:'Em análise',paid:'Pago',failed:'Recusado/falhou',expired:'Expirado',canceled:'Cancelado',refunded:'Estornado',charged_back:'Contestado'};
+  var activePay=pays.filter(function(x){return ['creating','pending','processing'].indexOf(x.status)>-1;})[0];
   var a=o.address||{};
   var addr=[(a.street||'')+', '+(a.number||'s/n')+(a.complement?' – '+a.complement:''),a.district,(a.city||'')+' – '+(a.state||''),a.cep?'CEP '+String(a.cep).replace(/^(\d{5})(\d{3})$/,'$1-$2'):''].filter(Boolean).join('\n');
   var paid=!!o.paid_at,cancelled=o.status==='cancelled';
@@ -511,7 +514,7 @@ async function openOrder(id){
     h('dt',{text:'Data do pedido'}),h('dd',{text:dt(o.created_at)}),
     h('dt',{text:'Pagamento'}),h('dd',{text:paid?'Confirmado em '+dt(o.paid_at):(cancelled?'Pedido cancelado':'Ainda não confirmado')}),
     h('dt',{text:'Status'}),h('dd',{},[h('span',{class:'badge gold',text:ORDER_ST[o.status]})])
-  ]);
+  ].concat(pays.length?[h('dt',{text:'Pagamento online'}),h('dd',{style:'white-space:pre-line'},[pays.map(function(x){return (x.method==='pix'?'Pix':'Cartão'+(x.card_brand?' '+x.card_brand+' ····'+(x.card_last4||''):'')+(x.installments?' em '+x.installments+'x':''))+' · '+(PAY_ST[x.status]||x.status)+' · '+dt(x.created_at)+(x.paid_amount_cents?' · pago '+brl(x.paid_amount_cents):'');}).join('\n')])]:[]).concat(pays.some(function(x){return x.needs_attention;})?[h('dt',{text:'ATENÇÃO'}),h('dd',{style:'color:#f6a698'},[pays.filter(function(x){return x.needs_attention;}).map(function(x){return x.attention_reason;}).join(' ')])]:[]));
   var tbl=h('table',{class:'it'},[h('thead',{},[h('tr',{},[h('th',{text:'Produto'}),h('th',{class:'r',text:'Qtd'}),h('th',{class:'r',text:'Unitário'}),h('th',{class:'r',text:'Subtotal'})])]),
     h('tbody',{},items.map(function(i){return h('tr',{},[h('td',{text:i.name}),h('td',{class:'r',text:String(i.qty)}),h('td',{class:'r',text:brl(i.unit_cents)}),h('td',{class:'r',text:brl(i.unit_cents*i.qty)})]);})),
     h('tfoot',{},[h('tr',{},[h('th',{text:'Total',colspan:'3',class:'r'}),h('th',{class:'r',text:brl(o.total_cents),style:'color:var(--gold-hi);font-size:1.05rem'})])])]);
@@ -523,7 +526,7 @@ async function openOrder(id){
   if(!paid&&!cancelled){
     var conf=h('button',{class:'btn',type:'button',text:'CONFIRMAR PAGAMENTO'});
     conf.addEventListener('click',async function(){
-      var ok=await confirmBox('Confirmar que o PIX de '+brl(o.total_cents)+' foi recebido?\n\nO pedido passa para "Pago" e o estoque dos produtos com controle é baixado automaticamente.','CONFIRMAR PAGAMENTO');
+      var ok=await confirmBox((activePay?'ATENÇÃO: este pedido tem um pagamento ONLINE em andamento. Se você confirmar manualmente e o cliente pagar depois, o pagamento ficará duplicado.\n\n':'')+'Confirmar que o PIX de '+brl(o.total_cents)+' foi recebido?\n\nO pedido passa para "Pago" e o estoque dos produtos com controle é baixado automaticamente.','CONFIRMAR PAGAMENTO');
       if(!ok)return;conf.disabled=true;
       try{must(await sb.rpc('confirm_payment',{p_order:o.id}));await after('Pagamento confirmado e estoque atualizado');}catch(e){toast(e.message,1);conf.disabled=false;}
     });
